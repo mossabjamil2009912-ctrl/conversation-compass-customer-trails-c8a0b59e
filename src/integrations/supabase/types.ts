@@ -565,10 +565,13 @@ export type Database = {
           created_at: string
           description: string
           file_path: string
+          file_sha256: string | null
           id: string
           keywords: string
           language: string
           page_count: number
+          source_id: string | null
+          source_rev: string | null
           title: string
         }
         ComputedFields: never
@@ -578,10 +581,13 @@ export type Database = {
           created_at?: string
           description?: string
           file_path: string
+          file_sha256?: string | null
           id?: string
           keywords?: string
           language?: string
           page_count?: number
+          source_id?: string | null
+          source_rev?: string | null
           title: string
         }
         Update: {
@@ -590,10 +596,13 @@ export type Database = {
           created_at?: string
           description?: string
           file_path?: string
+          file_sha256?: string | null
           id?: string
           keywords?: string
           language?: string
           page_count?: number
+          source_id?: string | null
+          source_rev?: string | null
           title?: string
         }
         Relationships: [
@@ -608,6 +617,7 @@ export type Database = {
       }
       customers: {
         Row: {
+          app_chat: boolean
           blocked: boolean
           bot_paused: boolean
           city: string | null
@@ -621,11 +631,13 @@ export type Database = {
           notes: string | null
           phone: string
           stage: string
+          support_mode: boolean
           system: string | null
           unread: number
         }
         ComputedFields: never
         Insert: {
+          app_chat?: boolean
           blocked?: boolean
           bot_paused?: boolean
           city?: string | null
@@ -639,10 +651,12 @@ export type Database = {
           notes?: string | null
           phone: string
           stage?: string
+          support_mode?: boolean
           system?: string | null
           unread?: number
         }
         Update: {
+          app_chat?: boolean
           blocked?: boolean
           bot_paused?: boolean
           city?: string | null
@@ -656,6 +670,7 @@ export type Database = {
           notes?: string | null
           phone?: string
           stage?: string
+          support_mode?: boolean
           system?: string | null
           unread?: number
         }
@@ -708,6 +723,74 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      monitored_systems: {
+        Row: {
+          active: boolean
+          brand: string
+          created_at: string
+          customer_name: string
+          customer_phone: string
+          expected_daily_kwh: number | null
+          id: string
+          last_seen_at: string | null
+          serial: string
+          sms_alerts: boolean
+          station_id: string
+          tariff_per_kwh: number
+          weekly_report: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          brand?: string
+          created_at?: string
+          customer_name?: string
+          customer_phone?: string
+          expected_daily_kwh?: number | null
+          id?: string
+          last_seen_at?: string | null
+          serial?: string
+          sms_alerts?: boolean
+          station_id?: string
+          tariff_per_kwh?: number
+          weekly_report?: boolean
+        }
+        Update: {
+          active?: boolean
+          brand?: string
+          created_at?: string
+          customer_name?: string
+          customer_phone?: string
+          expected_daily_kwh?: number | null
+          id?: string
+          last_seen_at?: string | null
+          serial?: string
+          sms_alerts?: boolean
+          station_id?: string
+          tariff_per_kwh?: number
+          weekly_report?: boolean
+        }
+        Relationships: []
+      }
+      noc_presentations: {
+        Row: {
+          id: string
+          settings: NonNullable<Json>
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id: string
+          settings?: NonNullable<Json>
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          settings?: NonNullable<Json>
+          updated_at?: string
+        }
+        Relationships: []
       }
       notifications: {
         Row: {
@@ -961,6 +1044,66 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      station_noc_metadata: {
+        Row: {
+          city: string | null
+          hidden: boolean
+          system_id: string
+          vital: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          city?: string | null
+          hidden?: boolean
+          system_id: string
+          vital?: boolean
+        }
+        Update: {
+          city?: string | null
+          hidden?: boolean
+          system_id?: string
+          vital?: boolean
+        }
+        Relationships: []
+      }
+      station_portal_links: {
+        Row: {
+          created_at: string
+          id: string
+          payload: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id: string
+          payload?: NonNullable<Json>
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          payload?: NonNullable<Json>
+        }
+        Relationships: []
+      }
+      station_reports: {
+        Row: {
+          created_at: string
+          id: string
+          payload: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id: string
+          payload?: NonNullable<Json>
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          payload?: NonNullable<Json>
+        }
+        Relationships: []
       }
       study_sms: {
         Row: {
