@@ -10,7 +10,7 @@ export async function renderCustomerDocument(kind: DocumentKind, snapshot: Docum
     const { css, html } = quoteBody(snapshot.quoteNo, { name: snapshot.name, phone: snapshot.phone, city: snapshot.city }, lines, snapshot.notes, origin);
     const ar = (await import("../../public/fonts/cairo-ar.woff2.local.json")).default;
     const la = (await import("../../public/fonts/cairo-la.woff2.local.json")).default;
-    const fonts = [ar,la].map((f) => `@font-face{font-family:Cairo;src:url('${origin}${f.url}');font-weight:200 1000}`).join("");
+    const fonts = [ar,la].map((f,i) => `@font-face{font-family:Cairo;src:url('${origin}${f.url}');font-weight:200 1000;unicode-range:${i===0 ? "U+0600-06FF,U+0750-077F,U+08A0-08FF,U+200C-200E,U+FB50-FDFF,U+FE70-FEFC" : "U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2122,U+2212"}}`).join("");
     return { html: `<!doctype html><html dir="rtl"><head><meta charset="utf-8"><style>@page{size:A4;margin:8mm 10mm}body{margin:0}${fonts}${css}</style></head><body>${html}</body></html>`, layout: "flow" as const };
   }
   const spec = specFromLines(lines);
