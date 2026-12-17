@@ -20,9 +20,10 @@ export function quoteBody(
   cust: { name: string; phone: string; city: string },
   lines: Line[],
   notes: string,
+  origin?: string,
 ) {
   const total = lines.reduce((s, l) => s + l.price * l.qty, 0);
-  const o = location.origin;
+  const o = origin ?? location.origin;
   const d = new Date();
   const p2 = (n: number) => String(n).padStart(2, "0");
   const date = `${p2(d.getDate())}/${p2(d.getMonth() + 1)}/${d.getFullYear()}`;

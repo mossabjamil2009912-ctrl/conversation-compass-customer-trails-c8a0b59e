@@ -7,6 +7,7 @@ export const CUSTOMER_STUDIES = [
 export const CUSTOMER_RESTART_LABEL = "الرجوع للبداية";
 export const customerResultActions = (hasSpec: boolean) => [
   { id: "quote", label: "عرض السعر" },
+  { id: "catalogs", label: "كتالوجات المنتجات" },
   ...(hasSpec ? CUSTOMER_STUDIES.map((s) => ({ id: s.k, label: s.t })) : []),
   { id: "buy", label: "متابعة الشراء" },
   { id: "reset", label: CUSTOMER_RESTART_LABEL },
