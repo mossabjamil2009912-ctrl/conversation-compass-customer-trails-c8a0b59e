@@ -1,0 +1,97 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1797466335849,
+      "tag": "0000_import_actes_foundation",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797466342269,
+      "tag": "0001_import_user_team",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797466350947,
+      "tag": "0002_import_quote_origin",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797466357266,
+      "tag": "0003_import_study_message_schedule",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797466363540,
+      "tag": "0004_import_schema_label",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797466368833,
+      "tag": "0005_import_station_monitoring",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797466376158,
+      "tag": "0006_import_telemetry_and_delivery",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797466383363,
+      "tag": "0007_restore_telemetry_and_noc_functions",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797466389699,
+      "tag": "0008_align_station_record_requirements",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797466396029,
+      "tag": "0009_assistant_customer_flow",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797466402346,
+      "tag": "0010_assistant_quote_finalize",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797466408595,
+      "tag": "0011_assistant_conversation_revisions",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797466414014,
+      "tag": "0012_assistant_revision_conflict_target",
+      "breakpoints": true
+    }
+  ]
+}

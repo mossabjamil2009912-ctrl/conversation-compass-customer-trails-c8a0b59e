@@ -1,0 +1,96 @@
+{
+  "source": "https://github.com/mossabjamil2009912-ctrl/conversation-compass-customer-trails-cc41d579",
+  "capabilities": [
+    {
+      "capability": "application_code",
+      "source": "TanStack Start React repository",
+      "outcome": "migrate",
+      "status": "in_progress",
+      "next_action": "Copy application code while preserving destination Cloud-generated files and pinned TanStack versions."
+    },
+    {
+      "capability": "database_schema",
+      "source": "Drizzle SQL migrations and docs/data/latest/schema-reference.json",
+      "outcome": "migrate",
+      "status": "pending",
+      "next_action": "Restore the reviewed schema through the destination migration workflow."
+    },
+    {
+      "capability": "application_records",
+      "source": "Owner-provided 29-table CSV snapshot with 5,499 rows",
+      "outcome": "migrate",
+      "status": "pending",
+      "next_action": "Sanitize records, prepare insert-only SQL against the actual destination schema, import, and verify counts and relations."
+    },
+    {
+      "capability": "auth_identities",
+      "source": "Not included in repository snapshot",
+      "outcome": "pending_export",
+      "status": "blocked",
+      "next_action": "Request the official Cloud account export with email addresses and original user IDs after preview."
+    },
+    {
+      "capability": "authorization",
+      "source": "Dashboard password, team sessions, quote access, station tokens, and NOC edit sessions",
+      "outcome": "preserve",
+      "status": "in_progress",
+      "next_action": "Preserve access checks and configure new secrets without opening protected pages."
+    },
+    {
+      "capability": "public_media",
+      "source": "public/media and local asset pointers",
+      "outcome": "migrate",
+      "status": "in_progress",
+      "next_action": "Copy source-controlled media and verify representative images, fonts, and documents."
+    },
+    {
+      "capability": "private_storage_files",
+      "source": "Not included in repository snapshot",
+      "outcome": "pending_export",
+      "status": "blocked",
+      "next_action": "Request private storage files separately after preview."
+    },
+    {
+      "capability": "public_endpoints",
+      "source": "src/routes/api/public",
+      "outcome": "preserve",
+      "status": "in_progress",
+      "next_action": "Preserve endpoint paths and caller verification; test safe routes after import."
+    },
+    {
+      "capability": "external_providers",
+      "source": "n8n, WhatsApp, QuickConnect, Solis, Deye, Huawei, Firebase Messaging, GitHub backup, remote catalog, and Lovable AI Gateway",
+      "outcome": "preserve",
+      "status": "pending_credentials",
+      "next_action": "Keep provider integrations and request only required credentials through secure secret cards after core verification."
+    },
+    {
+      "capability": "scheduled_jobs",
+      "source": "Public job routes; live schedules are not included",
+      "outcome": "recreate_after_verification",
+      "status": "pending",
+      "next_action": "Verify job handlers and configure destination schedules without triggering live customer sends during import."
+    },
+    {
+      "capability": "secrets",
+      "source": "Names only in docs/SETUP-REQUIREMENTS.json; values omitted",
+      "outcome": "configure",
+      "status": "pending",
+      "next_action": "Generate internal session secrets securely and request user-owned provider and admin secrets through secure cards."
+    },
+    {
+      "capability": "cutover",
+      "source": "Existing n8n and short-link destinations",
+      "outcome": "pending",
+      "status": "blocked",
+      "next_action": "Publish and verify destination endpoints before changing any live bot or short-link destination."
+    },
+    {
+      "capability": "verification",
+      "source": "Repository tests and application routes",
+      "outcome": "verify",
+      "status": "pending",
+      "next_action": "Run build checks, focused tests, browser checks, data counts, representative quote/PDF flows, and safe provider checks."
+    }
+  ]
+}
