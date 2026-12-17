@@ -20,6 +20,7 @@ describe("WhatsApp image and extras menu", () => {
   it("sends a list with readable short titles and original descriptions", () => {
     const p = quoteWhatsApp(step, "967700000000", { lp: 1, grid: 1 });
     expect(p.type).toBe("interactive");
+    if (!("interactive" in p)) throw new Error("Expected list payload");
     expect(p.interactive?.type).toBe("list");
     const rows = p.interactive?.action.sections?.[0]?.rows;
     expect(rows?.map(r => r.title)).toEqual(["✓ مانعات الصواعق", "✓ لوحة المولد أو الشبكة", "قواعد الألواح", "متابعة لعرض السعر", "→ رجوع"]);
