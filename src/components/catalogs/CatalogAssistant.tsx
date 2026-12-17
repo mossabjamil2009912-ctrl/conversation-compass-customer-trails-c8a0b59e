@@ -2,7 +2,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMutation } from "@tanstack/react-query";
 import { brandOf } from "@/lib/catalog-pick";
 import { shareBlob } from "@/lib/file-share";
-import { talkQuote } from "@/lib/assistant-quote.functions";
+import { talkQuote, assistantProductCatalogs } from "@/lib/assistant-quote.functions";
 import { prepareAssistantStudy, finishAssistantStudy } from "@/lib/assistant-study.functions";
 import { wantsQuote, wantsStudy } from "@/lib/assistant-quote-flow";
 import { AssistantQuoteStep } from "./AssistantQuoteStep";
@@ -54,6 +54,8 @@ export function CatalogAssistant({
     prepareStudy = useServerFn(prepareAssistantStudy),
     finishStudy = useServerFn(finishAssistantStudy);
   const quoteMutation = useMutation({ mutationFn: quoteTurn });
+  const getProductCatalogs = useServerFn(assistantProductCatalogs);
+  const catalogsMutation = useMutation({ mutationFn:getProductCatalogs, onSuccess:(file)=>setViewing({title:"كتالوجات المنتجات",url:file.url,media_type:"pdf"}) });
   const prepareMutation = useMutation({ mutationFn: prepareStudy });
   const finishMutation = useMutation({ mutationFn: finishStudy });
   const studyDeliveredRef = useRef<string | undefined>(undefined);
@@ -631,6 +633,10 @@ export function CatalogAssistant({
                       )}
                     </div>
                   )}
+                  {m.quote?.result.step.terminal && <>
+                    <Button className="mt-2 w-full" variant="outline" disabled={catalogsMutation.isPending} onClick={()=>catalogsMutation.mutate({data:{token:m.quote!.token}})}>كتالوجات المنتجات</Button>
+                    {catalogsMutation.error && <p role="alert" className="text-xs text-destructive">{catalogsMutation.error.message}</p>}
+                  </>}
                   {m.content && (
                     <button
                       onClick={() => (playing === i ? stopAudio() : speak(m.content, i))}
