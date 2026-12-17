@@ -8,7 +8,7 @@ export const DOCUMENT_LABELS: Record<DocumentKind, string> = {
 };
 export const documentWaitSeconds = (kind: DocumentKind) => kind === "quote" || kind === "catalogs" ? 0 : 300;
 export const documentConfirmation = (kind: DocumentKind) =>
-  `تم استلام طلب ${DOCUMENT_LABELS[kind]} الخاص بمنظومتك. ${documentWaitSeconds(kind) ? "سنرسل ملف PDF على واتساب بعد خمس دقائق." : "سنرسل ملف PDF على واتساب فور تجهيزه."}`;
+  `تم استلام طلب ${DOCUMENT_LABELS[kind]} لمنظومتك بنجاح. سيصلك الملف هنا على واتساب خلال ${documentWaitSeconds(kind) ? "دقائق" : "لحظات"}.`;
 export const documentLink = (code: string) =>
   `https://wa.me/967785588400?text=${encodeURIComponent(`أرجو إرسال ملف منظومتي للرمز: ${code}`)}`;
 export const documentFilename = (kind: DocumentKind) => `${DOCUMENT_LABELS[kind]}.pdf`;

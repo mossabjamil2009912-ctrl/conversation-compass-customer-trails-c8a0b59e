@@ -50,7 +50,7 @@ export function CustomerDocumentActions({ pw,hasSpec,ensureQuote,name,daily,load
       {request.error && <p role="alert" className="text-sm text-destructive">{request.error instanceof Error?request.error.message:"تعذر تجهيز الملف؛ حاول مجدداً"}</p>}
       {request.data && <>
         {["quote","catalogs"].includes(open) ? <div className="h-[60dvh] min-h-0 overflow-auto"><PdfView url={request.data.url} autoRotate={false} /></div> : <>
-          <p className="text-sm leading-7">الملف جاهز. اضغط لتأكيد الطلب من رقمك على واتساب؛ تبدأ مهلة الخمس دقائق عند وصول التأكيد إلى البوت.</p>
+          <p className="text-sm leading-7">الملف جاهز. أكّد الطلب من رقمك على واتساب ليصلك خلال دقائق.</p>
           <p className="text-sm leading-7">رسالة التأكيد: {documentConfirmation(open)}</p>
         </>}
         <a href={request.data.link} target="_blank" rel="noopener noreferrer" className="shrink-0 rounded-xl bg-primary px-3 py-3 text-sm font-bold text-primary-foreground">{["quote","catalogs"].includes(open) ? "إرسال الملف على واتساب الآن" : "تأكيد الطلب على واتساب"}</a>
