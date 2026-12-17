@@ -83,19 +83,31 @@ export async function botQuoteTurn(
   return { ...result, draft: result.error ? draft : {}, selectedAction: "" };
 }
 
-/** Preserve full labels. Long labels use a numbered text menu, never silently truncated. */
+/** Preserve full labels; extras use short titles with the original label in the description. */
 export function quoteWhatsApp(
   step: QuoteStep,
   phone: string,
   draft: Record<string, number> = {},
   error = "",
 ) {
+  const extraTitles: Record<string, string> = {
+    lp: "مانعات الصواعق",
+    grid: "لوحة المولد أو الشبكة",
+    mount: "قواعد الألواح",
+    continue: "متابعة لعرض السعر",
+  };
   const options = step.options.map((o) => ({
     ...o,
-    label: (step.multi && draft[o.id] ? "✓ " : "") + o.label,
+    label: (step.multi && draft[o.id] ? "✓ " : "") +
+      (step.id === "extras" ? (extraTitles[o.id] ?? o.label) : o.label),
+    ...(step.id === "extras" ? {
+      description: [o.label, o.description].filter(Boolean).join(" — ").slice(0, 72),
+    } : {}),
   }));
   const back = step.id !== "system";
-  const body = [error, step.title, step.description].filter(Boolean).join("\n\n");
+  const body = [error, step.title, step.description,
+    step.id === "extras" ? "اختر بنداً لتحديده أو إلغائه. أعد فتح القائمة لاختيار بند آخر، ثم اضغط متابعة." : "",
+  ].filter(Boolean).join("\n\n");
   const envelope = { messaging_product: "whatsapp", recipient_type: "individual", to: phone };
   const all = [
     ...options.map((o) => ({
