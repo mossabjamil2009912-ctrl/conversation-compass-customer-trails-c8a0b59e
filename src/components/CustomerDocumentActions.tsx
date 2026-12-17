@@ -15,7 +15,7 @@ export function CustomerDocumentActions({ pw,hasSpec,ensureQuote,name,daily,load
   const [customerName,setCustomerName]=useState(name === "Customer" ? "" : name);
   const request=useMutation({mutationFn:async (kind:DocumentKind) => {
     if (!ensureQuote) throw new Error("احفظ عرض السعر أولاً");
-    const quoteId=await ensureQuote(customerName.trim());
+    const quoteId=await ensureQuote(customerName.trim() || "عميل ACTES");
     const result=await prepare({data:{pw,quoteId,kind,daily,loads}});
     if (!result.ready) {
       let bytes:Uint8Array;
@@ -39,7 +39,7 @@ export function CustomerDocumentActions({ pw,hasSpec,ensureQuote,name,daily,load
   const close=() => {if (!request.isPending) {setOpen(null);request.reset();}};
   useBackLayer(open!==null,close);
   return <>
-    {DOCUMENT_KINDS.filter((kind)=>hasSpec || ["quote","catalogs"].includes(kind)).map((kind)=><button key={kind} type="button" className="rounded-xl border px-3 py-3 text-sm font-bold" onClick={()=>{request.reset();setOpen(kind);if(customerName.trim().length >= 2) request.mutate(kind);}}>{DOCUMENT_LABELS[kind]}</button>)}
+    {DOCUMENT_KINDS.filter((kind)=>hasSpec || ["quote","catalogs"].includes(kind)).map((kind)=><button key={kind} type="button" className="rounded-xl border px-3 py-3 text-sm font-bold" onClick={()=>{request.reset();setOpen(kind);if(["quote","catalogs"].includes(kind) || customerName.trim().length >= 2) request.mutate(kind);}}>{DOCUMENT_LABELS[kind]}</button>)}
     {open && <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4"><section role="dialog" aria-label={DOCUMENT_LABELS[open]} dir="rtl" className={`flex w-full max-h-[90dvh] flex-col gap-4 overflow-y-auto rounded-xl bg-card p-5 text-center shadow-xl ${request.data && ["quote","catalogs"].includes(open) ? "max-w-4xl" : "max-w-md"}`}>
       <h2 className="text-base font-bold">{DOCUMENT_LABELS[open]}</h2>
       {!request.isPending && !request.data && !request.error && <form className="flex flex-col gap-3" onSubmit={(e)=>{e.preventDefault();if(customerName.trim().length >= 2) request.mutate(open);}}>
