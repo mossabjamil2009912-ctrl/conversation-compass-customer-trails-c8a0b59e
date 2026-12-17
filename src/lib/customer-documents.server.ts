@@ -107,7 +107,7 @@ export async function documentBotAction(db: Db, input: { code: string; phone: st
     return { kind:"accepted" };
   }
   if (input.action === "failed") {
-    const r = await db.from("customer_document_requests").update({ status:"failed",error:(input.error ?? "تعذر إرسال الملف").slice(0,1000) }).eq("code",row.code).in("status",["queued","sending"]);
+    const r = await db.from("customer_document_requests").update({ ...(row.status === "queued" ? {status:"failed"} : {}),error:(input.error ?? "تعذر إرسال الملف").slice(0,1000) }).eq("code",row.code).in("status",["queued","sending"]);
     if (r.error) throw r.error;
     return { kind:"failed",text:`تعذر تجهيز أو إرسال ${documentFilename(kind)}؛ يرجى التواصل مع الفريق.` };
   }

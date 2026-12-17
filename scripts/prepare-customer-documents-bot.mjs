@@ -4,6 +4,15 @@ import { randomUUID } from "node:crypto";
 const [input,output]=process.argv.slice(2);
 if (!input || !output || !output.startsWith('/tmp/')) throw new Error('Supply source and /tmp output');
 const w=JSON.parse(readFileSync(input,'utf8'));
+// Keep portable workflow source free of credential values and historical pin data.
+delete w.staticData; delete w.pinData;
+for (const n of w.nodes) {
+  if (n.type === 'n8n-nodes-base.code') {
+    n.parameters.jsCode = String(n.parameters.jsCode || '')
+      .replace(/(['"])(?:eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+|__REDACTED_JWT__|__ACTES_BOT_SECRET__)\1/g, "String($env.ACTES_BOT_INGEST_SECRET || '')");
+  }
+}
+
 const state=w.nodes.find(n=>n.name==='State Machine');
 const api=w.nodes.find(n=>n.name==='Customer Step API');
 const send=w.nodes.find(n=>n.name==='Send Reply');
@@ -44,9 +53,10 @@ add('Document Five Minute Wait','n8n-nodes-base.wait',{resume:'timeInterval',amo
 http('Document Ready','ready');
 add('Document Ready?','n8n-nodes-base.if',cond("={{ $json.kind === 'document' }}"));
 add('Document Still Waiting?','n8n-nodes-base.if',cond("={{ $json.kind === 'waiting' }}"));
-add('Document Retry Count','n8n-nodes-base.code',{jsCode:`const previous=$('Document Retry Count').all().length;return [{json:{retry:previous+1}}];`});
+add('Document Ready Error?','n8n-nodes-base.if',cond("={{ $json.kind !== 'already' }}"));
+add('Document Retry Count','n8n-nodes-base.code',{jsCode:`return [{json:{retry:$runIndex+1}}];`});
 // At most three bounded readiness rechecks. A missing PDF is not retried indefinitely.
-add('Document Retry Allowed?','n8n-nodes-base.if',cond('={{ $runIndex < 3 }}'));
+add('Document Retry Allowed?','n8n-nodes-base.if',cond('={{ $json.retry <= 3 }}'));
 add('Document Readiness Wait','n8n-nodes-base.wait',{resume:'timeInterval',amount:15,unit:'seconds'},{webhookId:randomUUID()});
 sender('Document Send PDF',`={{ JSON.stringify({messaging_product:'whatsapp',to:${ctx}.phone,type:'document',document:$('Document Ready').first().json.document}) }}`);
 add('Document Send Accepted?','n8n-nodes-base.if',cond('={{ !!$json.messages?.[0]?.id }}'));
@@ -69,13 +79,13 @@ branch('Document Queued?',['Document Prepare'],[]);chain('Document Prepare','Doc
 branch('Document Prepared?',['Document Five Minute Wait'],['Document HTML?']);branch('Document HTML?',['Document HTML Binary'],['Document Failed']);
 chain('Document HTML Binary','Document Convert HTML');chain('Document Convert HTML','Document PDF Base64');chain('Document PDF Base64','Document Upload');chain('Document Upload','Document Uploaded?');
 branch('Document Uploaded?',['Document Five Minute Wait'],['Document Failed']);chain('Document Five Minute Wait','Document Ready');chain('Document Ready','Document Ready?');
-branch('Document Ready?',['Document Send PDF'],['Document Still Waiting?']);branch('Document Still Waiting?',['Document Retry Count'],[]);
+branch('Document Ready?',['Document Send PDF'],['Document Still Waiting?']);branch('Document Still Waiting?',['Document Retry Count'],['Document Ready Error?']);branch('Document Ready Error?',['Document Failed'],[]);
 chain('Document Retry Count','Document Retry Allowed?');branch('Document Retry Allowed?',['Document Readiness Wait'],['Document Failed']);chain('Document Readiness Wait','Document Ready');
 chain('Document Send PDF','Document Send Accepted?');branch('Document Send Accepted?',['Document Accepted'],['Document Failed']);chain('Document Failed','Document Failure Notice');
 // Keep ambiguous sends 'sending': report the failure without automatically re-sending the PDF.
 const names=new Set(w.nodes.map(n=>n.name));
 for(const [from,c] of Object.entries(w.connections)){if(!names.has(from))throw new Error('Missing '+from);for(const output of c.main||[])for(const e of output)if(!names.has(e.node))throw new Error('Missing '+e.node)}
-for(const n of w.nodes){if(n.type==='n8n-nodes-base.code')new Function(n.parameters.jsCode.replaceAll('await ','void '));}
+for(const n of w.nodes){if(n.type==='n8n-nodes-base.code')new (Object.getPrototypeOf(async function(){}).constructor)(n.parameters.jsCode);}
 const body={name:'ACTES — ملفات العميل والبوت',nodes:w.nodes,connections:w.connections,settings:w.settings||{}};
 const text=JSON.stringify(body,null,2)+'\n';
 if(/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/.test(text))throw new Error('Embedded credential found');

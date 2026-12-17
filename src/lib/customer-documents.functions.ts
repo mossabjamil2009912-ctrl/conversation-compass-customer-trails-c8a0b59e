@@ -39,7 +39,7 @@ export const downloadCustomerDocument = createServerFn({method:"POST"})
     const { ownedQuote } = await import("./customer-documents.server");
     await ownedQuote(data.pw,row.quote_id);
     const {documentFilename} = await import("./customer-documents");
-    const signed = await db.storage.from("customer-documents").createSignedUrl(row.storage_path,60,{download:documentFilename(row.kind as (typeof DOCUMENT_KINDS)[number])});
+    const signed = await db.storage.from("customer-documents").createSignedUrl(row.storage_path,600,{download:documentFilename(row.kind as (typeof DOCUMENT_KINDS)[number])});
     if (signed.error) throw signed.error;
     return {url:signed.data.signedUrl};
   });

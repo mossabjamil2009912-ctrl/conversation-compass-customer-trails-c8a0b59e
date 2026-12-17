@@ -31,5 +31,5 @@ export const documentSnapshotSchema = z.object({
 });
 export type DocumentSnapshot = z.infer<typeof documentSnapshotSchema>;
 export function documentCategory(line: { key: string; name: string; category?: string | null | undefined }) {
-  return line.category || (/^PV_/.test(line.key) ? "panels" : /^INV_/.test(line.key) ? "inverters" : /^(BAT_|CAB_)/.test(line.key) ? "batteries" : reportCategory(line));
+  return line.category || (/^ac_/i.test(line.key) ? "ac_panels" : /^DCBOX_/i.test(line.key) ? "dc_boxes" : /^PV_/.test(line.key) ? "panels" : /^INV_/.test(line.key) ? "inverters" : /^(BAT_|CAB_)/.test(line.key) ? "batteries" : reportCategory(line));
 }

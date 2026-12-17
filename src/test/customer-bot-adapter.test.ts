@@ -81,6 +81,16 @@ describe("n8n shared customer adapter", () => {
     expect(out.wa_payload.text.body).toContain(result.customer_url);
     expect(out.send_quote_file).toBe(false);
   });
+  it("routes each document to the five-minute sender, never the immediate PDF chain", () => {
+    for (const kind of ["quote", "catalogs", "sld", "pvsyst", "feas"]) {
+      const document = { code:"DOC-0123456789ABCDEF0123", kind, text:"تم تسجيل طلب الملف بعد خمس دقائق" };
+      const out=run({step:"cq_result",customer_name:"عميل"},`cq:result:${kind}`,{...result,selectedAction:kind,document_request:document});
+      expect(out.document_request).toEqual(document);
+      expect(out.wa_payload.text.body).toBe(document.text);
+      expect(out.send_quote_file).toBe(false);
+      expect(out.send_study_file).toBe(false);
+    }
+  });
   it("prepares only quote requests and never stores the secret", () => {
     const runPrep = new Function(
       "savedSession",

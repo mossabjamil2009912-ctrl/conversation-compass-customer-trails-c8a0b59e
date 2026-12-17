@@ -1,0 +1,1 @@
+CREATE POLICY "Service manages customer documents" ON storage.objects FOR ALL TO service_role USING (bucket_id = 'customer-documents') WITH CHECK (bucket_id = 'customer-documents');
