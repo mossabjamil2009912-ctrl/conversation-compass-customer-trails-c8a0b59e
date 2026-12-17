@@ -49,15 +49,15 @@ export function CustomerDocumentActions({ pw,hasSpec,ensureQuote,name,daily,load
       {request.isPending && <p role="status">جارٍ تجهيز الملف من عرض السعر الخاص بك…</p>}
       {request.error && <p role="alert" className="text-sm text-destructive">{request.error instanceof Error?request.error.message:"تعذر تجهيز الملف؛ حاول مجدداً"}</p>}
       {request.data && <>
-        {["quote","catalogs"].includes(open) ? <div className="min-h-0 flex-1"><PdfView url={request.data.url} autoRotate={false} /></div> : <>
+        {["quote","catalogs"].includes(open) ? <div className="h-[60dvh] min-h-0 overflow-auto"><PdfView url={request.data.url} autoRotate={false} /></div> : <>
           <p className="text-sm leading-7">الملف جاهز. اضغط لتأكيد الطلب من رقمك على واتساب؛ تبدأ مهلة الخمس دقائق عند وصول التأكيد إلى البوت.</p>
           <p className="text-sm leading-7">رسالة التأكيد: {documentConfirmation(open)}</p>
         </>}
-        <a href={request.data.link} target="_blank" rel="noopener noreferrer" className="rounded-xl bg-primary px-3 py-3 text-sm font-bold text-primary-foreground">{["quote","catalogs"].includes(open) ? "إرسال الملف على واتساب الآن" : "تأكيد الطلب على واتساب"}</a>
-        <a href={request.data.url} onClick={(e)=>{e.preventDefault();downloadBlob(request.data!.blob,documentFilename(open));}} className="rounded-xl border px-3 py-3 text-sm font-bold">تحميل PDF الآن</a>
+        <a href={request.data.link} target="_blank" rel="noopener noreferrer" className="shrink-0 rounded-xl bg-primary px-3 py-3 text-sm font-bold text-primary-foreground">{["quote","catalogs"].includes(open) ? "إرسال الملف على واتساب الآن" : "تأكيد الطلب على واتساب"}</a>
+        <a href={request.data.url} onClick={(e)=>{e.preventDefault();downloadBlob(request.data!.blob,documentFilename(open));}} className="shrink-0 rounded-xl border px-3 py-3 text-sm font-bold">تحميل PDF الآن</a>
         {request.data.status!=="prepared" && <p className="text-xs text-muted-foreground">طلب هذا الملف مسجل بالفعل؛ لن يكرر البوت إرساله.</p>}
       </>}
-      <button type="button" onClick={close} disabled={request.isPending} className="rounded-xl border px-3 py-2 text-sm font-bold disabled:opacity-50">إغلاق</button>
+      <button type="button" onClick={close} disabled={request.isPending} className="shrink-0 rounded-xl border px-3 py-2 text-sm font-bold disabled:opacity-50">إغلاق</button>
     </section></div>}
   </>;
 }
