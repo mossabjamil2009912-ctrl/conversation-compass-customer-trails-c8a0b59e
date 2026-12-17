@@ -30,6 +30,7 @@ import { Route as ApiPublicAssistantStudyRouteImport } from './routes/api/public
 import { Route as ApiPublicBotButtonLockRouteImport } from './routes/api/public/bot-button-lock'
 import { Route as ApiPublicBotCatalogRouteImport } from './routes/api/public/bot-catalog'
 import { Route as ApiPublicBotDiagnoseRouteImport } from './routes/api/public/bot-diagnose'
+import { Route as ApiPublicBotDocumentRouteImport } from './routes/api/public/bot-document'
 import { Route as ApiPublicBotMediaRouteImport } from './routes/api/public/bot-media'
 import { Route as ApiPublicBotMessageRouteImport } from './routes/api/public/bot-message'
 import { Route as ApiPublicBotOrderRouteImport } from './routes/api/public/bot-order'
@@ -155,6 +156,11 @@ const ApiPublicBotCatalogRoute = ApiPublicBotCatalogRouteImport.update({
 const ApiPublicBotDiagnoseRoute = ApiPublicBotDiagnoseRouteImport.update({
   id: '/api/public/bot-diagnose',
   path: '/api/public/bot-diagnose',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicBotDocumentRoute = ApiPublicBotDocumentRouteImport.update({
+  id: '/api/public/bot-document',
+  path: '/api/public/bot-document',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicBotMediaRoute = ApiPublicBotMediaRouteImport.update({
@@ -287,6 +293,7 @@ export interface FileRoutesByFullPath {
   '/api/public/bot-button-lock': typeof ApiPublicBotButtonLockRoute
   '/api/public/bot-catalog': typeof ApiPublicBotCatalogRoute
   '/api/public/bot-diagnose': typeof ApiPublicBotDiagnoseRoute
+  '/api/public/bot-document': typeof ApiPublicBotDocumentRoute
   '/api/public/bot-media': typeof ApiPublicBotMediaRoute
   '/api/public/bot-message': typeof ApiPublicBotMessageRoute
   '/api/public/bot-order': typeof ApiPublicBotOrderRoute
@@ -329,6 +336,7 @@ export interface FileRoutesByTo {
   '/api/public/bot-button-lock': typeof ApiPublicBotButtonLockRoute
   '/api/public/bot-catalog': typeof ApiPublicBotCatalogRoute
   '/api/public/bot-diagnose': typeof ApiPublicBotDiagnoseRoute
+  '/api/public/bot-document': typeof ApiPublicBotDocumentRoute
   '/api/public/bot-media': typeof ApiPublicBotMediaRoute
   '/api/public/bot-message': typeof ApiPublicBotMessageRoute
   '/api/public/bot-order': typeof ApiPublicBotOrderRoute
@@ -373,6 +381,7 @@ export interface FileRoutesById {
   '/api/public/bot-button-lock': typeof ApiPublicBotButtonLockRoute
   '/api/public/bot-catalog': typeof ApiPublicBotCatalogRoute
   '/api/public/bot-diagnose': typeof ApiPublicBotDiagnoseRoute
+  '/api/public/bot-document': typeof ApiPublicBotDocumentRoute
   '/api/public/bot-media': typeof ApiPublicBotMediaRoute
   '/api/public/bot-message': typeof ApiPublicBotMessageRoute
   '/api/public/bot-order': typeof ApiPublicBotOrderRoute
@@ -418,6 +427,7 @@ export interface FileRouteTypes {
     | '/api/public/bot-button-lock'
     | '/api/public/bot-catalog'
     | '/api/public/bot-diagnose'
+    | '/api/public/bot-document'
     | '/api/public/bot-media'
     | '/api/public/bot-message'
     | '/api/public/bot-order'
@@ -460,6 +470,7 @@ export interface FileRouteTypes {
     | '/api/public/bot-button-lock'
     | '/api/public/bot-catalog'
     | '/api/public/bot-diagnose'
+    | '/api/public/bot-document'
     | '/api/public/bot-media'
     | '/api/public/bot-message'
     | '/api/public/bot-order'
@@ -503,6 +514,7 @@ export interface FileRouteTypes {
     | '/api/public/bot-button-lock'
     | '/api/public/bot-catalog'
     | '/api/public/bot-diagnose'
+    | '/api/public/bot-document'
     | '/api/public/bot-media'
     | '/api/public/bot-message'
     | '/api/public/bot-order'
@@ -545,6 +557,7 @@ export interface RootRouteChildren {
   ApiPublicBotButtonLockRoute: typeof ApiPublicBotButtonLockRoute
   ApiPublicBotCatalogRoute: typeof ApiPublicBotCatalogRoute
   ApiPublicBotDiagnoseRoute: typeof ApiPublicBotDiagnoseRoute
+  ApiPublicBotDocumentRoute: typeof ApiPublicBotDocumentRoute
   ApiPublicBotMediaRoute: typeof ApiPublicBotMediaRoute
   ApiPublicBotMessageRoute: typeof ApiPublicBotMessageRoute
   ApiPublicBotOrderRoute: typeof ApiPublicBotOrderRoute
@@ -714,6 +727,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/bot-diagnose'
       fullPath: '/api/public/bot-diagnose'
       preLoaderRoute: typeof ApiPublicBotDiagnoseRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/bot-document': {
+      id: '/api/public/bot-document'
+      path: '/api/public/bot-document'
+      fullPath: '/api/public/bot-document'
+      preLoaderRoute: typeof ApiPublicBotDocumentRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/bot-media': {
@@ -891,6 +911,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicBotButtonLockRoute: ApiPublicBotButtonLockRoute,
   ApiPublicBotCatalogRoute: ApiPublicBotCatalogRoute,
   ApiPublicBotDiagnoseRoute: ApiPublicBotDiagnoseRoute,
+  ApiPublicBotDocumentRoute: ApiPublicBotDocumentRoute,
   ApiPublicBotMediaRoute: ApiPublicBotMediaRoute,
   ApiPublicBotMessageRoute: ApiPublicBotMessageRoute,
   ApiPublicBotOrderRoute: ApiPublicBotOrderRoute,
