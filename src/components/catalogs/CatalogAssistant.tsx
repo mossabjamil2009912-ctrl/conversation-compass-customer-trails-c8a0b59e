@@ -251,7 +251,7 @@ export function CatalogAssistant({
         if (upload.error) throw new Error("تعذر رفع الملف؛ أعد المحاولة دون تغيير عرض السعر.");
         await finishMutation.mutateAsync({ data: { token, code: prep.code } });
       }
-      const quoteNo = quoteNumber ?? msgs.find((m) => m.quote?.token === token)?.quote?.quoteNo ?? token;
+      const quoteNo = prep.quoteNo || quoteNumber || msgs.find((m) => m.quote?.token === token)?.quote?.quoteNo || token;
       const slot = assistantDelivery(customer, kind) === "whatsapp"
         ? { whatsapp: assistantRequestLink(kind, quoteNo, prep.code), notice: assistantRequestNotice(kind) }
         : { file: { title: DOCUMENT_LABELS[kind], url: (await downloadMutation.mutateAsync({ data: { token, code: prep.code } })).url, media_type: "pdf" } };

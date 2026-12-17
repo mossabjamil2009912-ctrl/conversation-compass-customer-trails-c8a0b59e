@@ -13,7 +13,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   Element.prototype.scrollIntoView = vi.fn();
   fake.talk.mockResolvedValue({ token: "token-test", quoteNo: "ACTES-Q-123", handled: true, result: { step: { id: "result", terminal: true, options: [], fields: [] }, state: { answers: [] } }, draft: {} });
-  fake.prepare.mockResolvedValue({ ready: true, code: "DOC-0123456789ABCDEF0123" });
+  fake.prepare.mockResolvedValue({ ready: true, code: "DOC-0123456789ABCDEF0123", quoteNo: "ACTES-Q-123" });
   fake.download.mockResolvedValue({ url: "https://example.test/file.pdf" });
 });
 afterEach(cleanup);

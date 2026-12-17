@@ -19,7 +19,7 @@ export async function prepareAssistantDocumentFile(db: Db, token: string, kind: 
   const result = customerQuote({ state: quoteStateSchema.parse(session.state), action: "refresh" }, await loadCustomerQuoteContext());
   const snapshot = documentSnapshotSchema.parse({ lines: q.data.items, quoteNo: q.data.quote_no, name: q.data.customer_name || "عميل ACTES", notes: q.data.notes ?? "", daily: result.daily });
   const row = await reserveDocument(db, kind, snapshot, session.quote_id, null);
-  return prepareDocument(db, row.code, origin);
+  return { ...await prepareDocument(db, row.code, origin), quoteNo: snapshot.quoteNo };
 }
 
 export async function ownedAssistantDocument(db: Db, token: string, code: string) {
