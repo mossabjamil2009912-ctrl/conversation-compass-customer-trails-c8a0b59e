@@ -58,5 +58,7 @@ describe("product catalogs of the exact quote",()=>{
  it("rejects missing products instead of returning a partial file",()=>expect(()=>selectProductDocuments(lines,docs.slice(1))).toThrow("لا يتوفر كتالوج مطابق"));
  it("rejects the wrong inverter phase",()=>expect(()=>selectProductDocuments([lines[1]!],[doc("single","Deye 14-20K","Single Phase LP1")])).toThrow("لا يتوفر كتالوج مطابق"));
  it("does not use an adjacent capacity as a fallback",()=>expect(()=>selectProductDocuments([line("PV_SUNTECH_750","ألواح سنتك 750 وات")],docs)).toThrow("لا يتوفر كتالوج مطابق"));
+ it("matches the documented 50K BM4 variant when the library lists its verified family",()=>expect(selectProductDocuments([line("INV_DEYE_50K_3P_HV","إنفرتر دايا 50 كيلو",["الموديل: SUN-50K-SG01HP3-EU-BM4"])],[doc("deye50","Deye 30-50K","SUN-50K-SG01HP3 Three Phase High Voltage")])[0]?.id).toBe("deye50"));
+ it("uses the full battery model rather than the shared HeroEE brand",()=>expect(selectProductDocuments([line("BAT_HITHIUM_16K_HV","بطارية هيثيوم 16 كيلو",["الموديل: HeroEE LEGEND 112S — وحدة 112S51314"])],[doc("wrong","HiTHIUM MaxPower 16","HeroEE MaxPower 16 LV Battery"),doc("legend","HiTHIUM LEGEND 112S","HeroEE LEGEND 112S high voltage")])[0]?.id).toBe("legend"));
  it("requires the explicitly quoted model",()=>expect(()=>selectProductDocuments([line("INV_DEYE_20K_3P","إنفرتر دايا 20 كيلو",["الموديل: SUN-20K-SG05LP3"])],[doc("wrong","Deye 20kW","SUN-20K-SG01HP3")])).toThrow("لا يتوفر كتالوج مطابق"));
 });

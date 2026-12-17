@@ -2,6 +2,13 @@ import { brandOf, normalizeProductText } from "./catalog-pick";
 import { documentCategory, type DocumentSnapshot } from "./customer-documents";
 export type ProductDocument = { id: string; title: string; keywords: string; doc_type: string; media_type: string; file_url: string; created_at?: string };
 const norm = (s: string) => normalizeProductText(s).replace(/[–—]/g, "-");
+const compactModel = (s:string) => norm(s).replace(/[^a-z0-9.]/g, "");
+function modelMatches(text:string, model:string) {
+  if (compactModel(text).includes(compactModel(model))) return true;
+  // This datasheet states BM3 for 29.9/30/35K and BM4 for 40/50K; its library keywords omit the suffix.
+  const family = model.replace(/^sun-((?:29\.9|30|35)k-sg01hp3)-eu-bm3$/, "sun-$1").replace(/^sun-((?:40|50)k-sg01hp3)-eu-bm4$/, "sun-$1");
+  return family !== model && compactModel(text).includes(compactModel(family));
+}
 function capacityMatches(text: string, capacity: number) {
   const t = norm(text);
   const ranges = [...t.matchAll(/(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)/g)];
@@ -16,16 +23,20 @@ export function selectProductDocuments(lines: DocumentSnapshot["lines"], docs: P
       const text = [line.name, ...line.specs].join(" ");
       const brand = brandOf(text);
       const models = line.specs.flatMap((s) => {
-        const m = s.match(/(?:الموديل|موديل)\s*:\s*([A-Za-z][A-Za-z0-9./+()_-]+)/);
-        return m?.[1] ? [norm(m[1])] : [];
+        const m = s.match(/(?:الموديل|موديل)\s*:\s*([A-Za-z][A-Za-z0-9 ./+()_-]*)/);
+        return m?.[1] ? [norm(m[1].trim())] : [];
       });
       const cap = norm(line.name).match(category === "panels" ? /(\d+(?:\.\d+)?)\s*(?:وات|واط|w\b)/ : /(\d+(?:\.\d+)?)\s*(?:كيلو|kwh|kw)/);
       const unitText = (d: ProductDocument) => norm(`${d.title} ${d.keywords}`);
       const matches = docs.filter((d) => {
         if (d.media_type !== "pdf" || d.doc_type !== "datasheet" || !brand || brandOf(unitText(d)) !== brand) return false;
         const t = unitText(d);
-        if (models.length) { if (!models.some((m) => t.includes(m))) return false; }
+        if (models.length) { if (!models.some((m) => modelMatches(t,m))) return false; }
         else if (!cap || !capacityMatches(t, Number(cap[1]))) return false;
+        if (category === "batteries") {
+          if (/_HV/.test(line.key) && /low voltage|lv battery|16 lv|جهد منخفض/.test(t)) return false;
+          if (/_LV/.test(line.key) && /high voltage|high-voltage|عالي الجهد|جهد عالي/.test(t)) return false;
+        }
         if (category === "inverters") {
           const three = /_3P|3\s*فاز|ثلاثي/.test(line.key + line.name);
           const single = /_1P|سنجل|single/i.test(line.key + line.name);
