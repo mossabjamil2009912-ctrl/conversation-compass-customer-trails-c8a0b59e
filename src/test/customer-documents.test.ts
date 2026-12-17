@@ -35,6 +35,12 @@ describe("customer/bot document delivery",()=>{
   expect((await documentBotAction(db,{...input,action:"ready"},400000)).kind).toBe("already");expect(sign).toHaveBeenCalledTimes(1);
   await documentBotAction(db,{...input,action:"accepted",providerId:"wamid-test"},400000);expect(row['status']).toBe("accepted");
  });
+ it("keeps an ambiguous send claimed instead of automatically sending again",async()=>{
+  const {db,row,sign}=database({recipient:"+967785111222",inbound_id:input.inboundId,status:"sending",send_after:documentDue(0)});
+  await documentBotAction(db,{...input,action:"failed",error:"Provider timeout"},400000);
+  expect(row['status']).toBe("sending");
+  expect((await documentBotAction(db,{...input,action:"ready"},500000)).kind).toBe("already");expect(sign).not.toHaveBeenCalled();
+ });
  it("does not send an unready PDF even after the deadline",()=>expect(documentGate({status:"queued",ready:false,send_after:documentDue(0)},400000)).toBe("waiting"));
  it("returns only the requested SLD PDF, not a merged study bundle",async()=>{
   const snapshot=documentSnapshotSchema.parse({lines:[line("PV_SUNTECH_720","ألواح سنتك 720 وات"),line("INV_DEYE_20K_3P","إنفرتر دايا 20 كيلو 3 فاز")],name:"عميل اختبار",daily:100});

@@ -53,6 +53,7 @@ add('Document Five Minute Wait','n8n-nodes-base.wait',{resume:'timeInterval',amo
 http('Document Ready','ready');
 add('Document Ready?','n8n-nodes-base.if',cond("={{ $json.kind === 'document' }}"));
 add('Document Still Waiting?','n8n-nodes-base.if',cond("={{ $json.kind === 'waiting' }}"));
+add('Document Ready Error?','n8n-nodes-base.if',cond("={{ $json.kind !== 'already' }}"));
 add('Document Retry Count','n8n-nodes-base.code',{jsCode:`return [{json:{retry:$runIndex+1}}];`});
 // At most three bounded readiness rechecks. A missing PDF is not retried indefinitely.
 add('Document Retry Allowed?','n8n-nodes-base.if',cond('={{ $json.retry <= 3 }}'));
@@ -78,7 +79,7 @@ branch('Document Queued?',['Document Prepare'],[]);chain('Document Prepare','Doc
 branch('Document Prepared?',['Document Five Minute Wait'],['Document HTML?']);branch('Document HTML?',['Document HTML Binary'],['Document Failed']);
 chain('Document HTML Binary','Document Convert HTML');chain('Document Convert HTML','Document PDF Base64');chain('Document PDF Base64','Document Upload');chain('Document Upload','Document Uploaded?');
 branch('Document Uploaded?',['Document Five Minute Wait'],['Document Failed']);chain('Document Five Minute Wait','Document Ready');chain('Document Ready','Document Ready?');
-branch('Document Ready?',['Document Send PDF'],['Document Still Waiting?']);branch('Document Still Waiting?',['Document Retry Count'],[]);
+branch('Document Ready?',['Document Send PDF'],['Document Still Waiting?']);branch('Document Still Waiting?',['Document Retry Count'],['Document Ready Error?']);branch('Document Ready Error?',['Document Failed'],[]);
 chain('Document Retry Count','Document Retry Allowed?');branch('Document Retry Allowed?',['Document Readiness Wait'],['Document Failed']);chain('Document Readiness Wait','Document Ready');
 chain('Document Send PDF','Document Send Accepted?');branch('Document Send Accepted?',['Document Accepted'],['Document Failed']);chain('Document Failed','Document Failure Notice');
 // Keep ambiguous sends 'sending': report the failure without automatically re-sending the PDF.
