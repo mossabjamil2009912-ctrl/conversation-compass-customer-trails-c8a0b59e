@@ -1114,34 +1114,34 @@ export type Database = {
       station_portal_links: {
         Row: {
           created_at: string
-          customer_phone: string | null
-          expires_at: string | null
+          customer_phone: string
+          expires_at: string
           id: string
           payload: NonNullable<Json>
           revoked_at: string | null
-          system_id: string | null
-          token_hash: string | null
+          system_id: string
+          token_hash: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
-          customer_phone?: string | null
-          expires_at?: string | null
-          id: string
-          payload?: NonNullable<Json>
-          revoked_at?: string | null
-          system_id?: string | null
-          token_hash?: string | null
-        }
-        Update: {
-          created_at?: string
-          customer_phone?: string | null
-          expires_at?: string | null
+          customer_phone: string
+          expires_at: string
           id?: string
           payload?: NonNullable<Json>
           revoked_at?: string | null
-          system_id?: string | null
-          token_hash?: string | null
+          system_id: string
+          token_hash: string
+        }
+        Update: {
+          created_at?: string
+          customer_phone?: string
+          expires_at?: string
+          id?: string
+          payload?: NonNullable<Json>
+          revoked_at?: string | null
+          system_id?: string
+          token_hash?: string
         }
         Relationships: [
           {
@@ -1155,35 +1155,35 @@ export type Database = {
       }
       station_reports: {
         Row: {
-          code: string | null
+          code: string
           created_at: string
-          expires_at: string | null
+          expires_at: string
           id: string
           payload: NonNullable<Json>
-          snapshot: Json | null
-          system_id: string | null
-          week_end: string | null
+          snapshot: NonNullable<Json>
+          system_id: string
+          week_end: string
         }
         ComputedFields: never
         Insert: {
-          code?: string | null
+          code: string
           created_at?: string
-          expires_at?: string | null
-          id: string
-          payload?: NonNullable<Json>
-          snapshot?: Json | null
-          system_id?: string | null
-          week_end?: string | null
-        }
-        Update: {
-          code?: string | null
-          created_at?: string
-          expires_at?: string | null
+          expires_at: string
           id?: string
           payload?: NonNullable<Json>
-          snapshot?: Json | null
-          system_id?: string | null
-          week_end?: string | null
+          snapshot: NonNullable<Json>
+          system_id: string
+          week_end: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          payload?: NonNullable<Json>
+          snapshot?: NonNullable<Json>
+          system_id?: string
+          week_end?: string
         }
         Relationships: [
           {

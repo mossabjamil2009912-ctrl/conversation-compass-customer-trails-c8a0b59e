@@ -57,6 +57,13 @@
       "when": 1797466383363,
       "tag": "0007_restore_telemetry_and_noc_functions",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797466389699,
+      "tag": "0008_align_station_record_requirements",
+      "breakpoints": true
     }
   ]
 }
