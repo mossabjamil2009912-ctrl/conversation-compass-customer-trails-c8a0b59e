@@ -20,7 +20,7 @@
       "source": "Owner-uploaded 29-table CSV ZIP dated 2026-12-17",
       "outcome": "migrated_owner_scope",
       "status": "verified",
-      "next_action": "26 included tables restored insert-only in seven approved data-migration batches; 5,311 source rows reconciled. catalogs/catalog_profiles/catalog_chunks excluded by owner choice. Final counts: customers 81, quotes 74, orders 6, orders_legacy 21, readings 3587. Existing rows preserved. Messages table absent from archive and remains empty."
+      "next_action": "26 included tables restored insert-only in seven approved data-migration batches; 5,311 source rows reconciled. catalogs/catalog_profiles/catalog_chunks excluded by owner choice. Final counts: customers 81, quotes 74, orders 6, orders_legacy 21, readings 3587. Existing rows preserved. Separate owner messages CSV restored in six approved insert-only batches: 2,320 messages, 80 customers, zero orphaned references; complete content checksum matches source. Study SMS (18) and assistant study requests (7) already present, not duplicated."
     },
     {
       "capability": "auth_identities",
@@ -90,7 +90,7 @@
       "source": "Repository tests and application routes",
       "outcome": "verified_core",
       "status": "passed",
-      "next_action": "Current restore: eight import-parser/preservation tests pass; browser checks verify sign-in, 77 sales customers, pending/cancelled orders, station rendering. Counts and quote total match uploaded export; existing reference-table hashes unchanged; latest build passes. Earlier full suite: 916 tests passed."
+      "next_action": "Messages restore: eight import tests pass, browser verifies restored messages in customer conversation, all 2,320 content records match source checksum, no orphaned customer references; build passes. Current restore: eight import-parser/preservation tests pass; browser checks verify sign-in, 77 sales customers, pending/cancelled orders, station rendering. Counts and quote total match uploaded export; existing reference-table hashes unchanged; latest build passes. Earlier full suite: 916 tests passed."
     }
   ]
 }
