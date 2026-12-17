@@ -3,7 +3,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMutation } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { prepareCustomerDocument, finishCustomerDocument, downloadCustomerDocument } from "@/lib/customer-documents.functions";
-import { DOCUMENT_KINDS, DOCUMENT_LABELS, documentConfirmation, type DocumentKind } from "@/lib/customer-documents";
+import { DOCUMENT_KINDS, DOCUMENT_LABELS, documentConfirmation, documentFilename, type DocumentKind } from "@/lib/customer-documents";
+import { downloadBlob } from "@/lib/file-share";
 import { useBackLayer } from "@/lib/use-back-layer";
 export function CustomerDocumentActions({ pw,hasSpec,ensureQuote,name,daily,loads }: {
   pw:string;hasSpec:boolean;ensureQuote?:((name:string)=>Promise<string>)|undefined;name:string;daily:number|null;loads:number[]|null;
@@ -29,7 +30,10 @@ export function CustomerDocumentActions({ pw,hasSpec,ensureQuote,name,daily,load
       await finish({data:{pw,code:result.code}});
     }
     const file=await download({data:{pw,code:result.code}});
-    return { ...result,url:file.url };
+    const response=await fetch(file.url);
+    if (!response.ok) throw new Error("تعذر تنزيل الملف؛ حاول مجدداً");
+    const blob=await response.blob();
+    return { ...result,url:file.url,blob };
   }});
   const close=() => {if (!request.isPending) {setOpen(null);request.reset();}};
   useBackLayer(open!==null,close);
@@ -47,7 +51,7 @@ export function CustomerDocumentActions({ pw,hasSpec,ensureQuote,name,daily,load
         <p className="text-sm leading-7">الملف جاهز. اضغط لتأكيد الطلب من رقمك على واتساب؛ تبدأ مهلة الخمس دقائق عند وصول التأكيد إلى البوت.</p>
         <p className="text-sm leading-7">رسالة التأكيد: {documentConfirmation(open)}</p>
         <a href={request.data.link} target="_blank" rel="noopener noreferrer" className="rounded-xl bg-primary px-3 py-3 text-sm font-bold text-primary-foreground">تأكيد الطلب على واتساب</a>
-        <a href={request.data.url} className="rounded-xl border px-3 py-3 text-sm font-bold">تحميل PDF الآن</a>
+        <a href={request.data.url} onClick={(e)=>{e.preventDefault();downloadBlob(request.data!.blob,documentFilename(open));}} className="rounded-xl border px-3 py-3 text-sm font-bold">تحميل PDF الآن</a>
         {request.data.status!=="prepared" && <p className="text-xs text-muted-foreground">طلب هذا الملف مسجل بالفعل؛ لن يكرر البوت إرساله.</p>}
       </>}
       <button type="button" onClick={close} disabled={request.isPending} className="rounded-xl border px-3 py-2 text-sm font-bold disabled:opacity-50">إغلاق</button>
