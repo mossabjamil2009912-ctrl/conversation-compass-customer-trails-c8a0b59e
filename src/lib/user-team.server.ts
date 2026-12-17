@@ -1,13 +1,13 @@
 import { matchMember, normPhone, type TeamMember } from "./user-team";
 
-export async function findTeamMember(name: string, phone: string): Promise<TeamMember | null> {
+export async function findTeamMember(phone: string): Promise<TeamMember | null> {
   const { supabaseAdmin } = await import("@/lib/db.server");
   const { data, error } = await supabaseAdmin
     .from("user_team")
     .select("id,name,phone,active")
     .eq("phone", normPhone(phone));
   if (error) throw new Error("تعذر التحقق الآن");
-  return matchMember(data ?? [], name, phone);
+  return matchMember(data ?? [], phone);
 }
 
 export async function teamMemberActive(id: string): Promise<boolean> {
