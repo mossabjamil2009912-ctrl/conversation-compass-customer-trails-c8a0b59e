@@ -97,7 +97,7 @@ export async function documentBotAction(db: Db, input: { code: string; phone: st
     if (claimed.error) throw claimed.error;
     if (!claimed.data.length) return { kind: "already",text:"طلب الملف مسجل بالفعل." };
     row = claimed.data[0]!;
-    return { kind: "queued",code:row.code,text:documentConfirmation(kind),waitSeconds:300 };
+    return { kind: "queued",code:row.code,text:documentConfirmation(kind),waitSeconds:300,sendAfter:row.send_after };
   }
   if (row.recipient !== phone || row.inbound_id !== input.inboundId) throw new Error("طلب غير صالح");
   if (input.action === "accepted") {

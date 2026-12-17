@@ -63,6 +63,7 @@ if (text !== "0" && (__cqEntry || /^cq_/.test(step) || __cqResume)) {
   }
   var __cqAction = __cqResult.selectedAction || "";
   var __cqSend = false;
+  var __cqDocument = __cqResult.document_request || null;
   var __cqPayload = __cqResult.wa_payload;
   __cqPayload.to = phone;
   var __cqStep = __cqResult.step.terminal ? "cq_result" : "cq_step";
@@ -139,7 +140,7 @@ if (text !== "0" && (__cqEntry || /^cq_/.test(step) || __cqResume)) {
     project_type = "Q|" + __cqNumber + "||" + __cqTotal + "|QS=" + __cqPacked;
     // Reports and purchase continue with the exact same completed quote in the customer page.
     // A signed link resumes the answers without exposing or replacing any administrator session.
-    if (__cqAction && __cqAction !== "quote" && __cqAction !== "name") {
+    if (__cqAction && __cqAction !== "quote" && __cqAction !== "name" && !__cqDocument) {
       try {
         var __cqLink = { url: __cqResult.customer_url };
         if (!__cqLink || !__cqLink.url) throw new Error("Missing customer link");
@@ -167,6 +168,10 @@ if (text !== "0" && (__cqEntry || /^cq_/.test(step) || __cqResume)) {
       }
     }
   }
+  if (__cqDocument) {
+    __cqSend = false;
+    __cqPayload = { messaging_product: "whatsapp", recipient_type: "individual", to: phone, type: "text", text: { body: __cqDocument.text } };
+  }
   return [
     {
       json: Object.assign({}, session, {
@@ -192,6 +197,7 @@ if (text !== "0" && (__cqEntry || /^cq_/.test(step) || __cqResume)) {
         quote_caption: "عرض السعر",
         quote_file_url: "",
         quote_items: __cqItems,
+        document_request: __cqDocument,
         item_quote: __cqSend,
         send_quote_file: __cqSend,
         canonical_quote: {
