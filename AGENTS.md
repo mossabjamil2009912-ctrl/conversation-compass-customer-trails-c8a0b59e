@@ -28,3 +28,5 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+- The imported ACTES app keeps its existing TanStack Start structure and destination-generated Lovable Cloud clients; preserve the target project's pinned TanStack versions during future migrations. Why: source project settings and dependency upgrades must not overwrite the active backend connection.
