@@ -10,17 +10,18 @@ afterEach(() => vi.unstubAllGlobals());
 describe("approved source specifications", () => {
   it("reads the requested model and pages directly without fetching files or unrelated brands", async () => {
     const fetcher = vi.fn().mockResolvedValueOnce(json({ profiles: [profile, { ...profile, title: "Deye 30-50K", models: ["Deye50K"] }] }))
+      .mockResolvedValueOnce(json({ profiles: [profile] }))
       .mockResolvedValueOnce(json({ chunks: [{ page: 2, content: "MPPT 200–850 V" }] }));
     vi.stubGlobal("fetch", fetcher);
     const result = await remoteProductContext(["كم نطاق MPPT سوليس ٥٠؟"]);
     expect(result.profiles).toEqual([profile]);
     expect(result.pages[0]?.content).toBe("MPPT 200–850 V");
     expect(fetcher.mock.calls.map(([url]) => String(url))).toEqual([
-      expect.stringContaining("mode=profiles&q=50&limit=12"), expect.stringContaining(`mode=chunks&catalog_id=${id}&limit=6`),
+      expect.stringContaining("mode=profiles&q=50&limit=12"), expect.stringContaining("mode=profiles&q=solis&limit=40"), expect.stringContaining(`mode=chunks&catalog_id=${id}&limit=6`),
     ]);
   });
   it("keeps the earlier product for follow-up questions", async () => {
-    const fetcher = vi.fn().mockResolvedValueOnce(json({ profiles: [profile] })).mockResolvedValueOnce(json({ chunks: [] }));
+    const fetcher = vi.fn().mockResolvedValueOnce(json({ profiles: [profile] })).mockResolvedValueOnce(json({ profiles: [profile] })).mockResolvedValueOnce(json({ chunks: [] }));
     vi.stubGlobal("fetch", fetcher);
     const result = await remoteProductContext(["سوليس 50", "وكم الكفاءة؟"]);
     expect(result.profiles[0]?.catalog_id).toBe(id);
@@ -28,6 +29,7 @@ describe("approved source specifications", () => {
   });
   it("preserves verification status and drops corrupt OCR", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(json({ profiles: [profile] }))
+      .mockResolvedValueOnce(json({ profiles: [profile] }))
       .mockResolvedValueOnce(json({ chunks: [{ page: 1, content: "/gid00019 9999 V" }] })));
     const result = await remoteProductContext(["سوليس 50"]);
     expect(result.profiles[0]?.specs_status).toBe("indexed_revision_unverified");
@@ -36,5 +38,11 @@ describe("approved source specifications", () => {
   it("does not substitute legacy data when the source fails", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("unavailable", { status: 503 })));
     expect(await remoteProductContext(["سوليس 50"])).toEqual({ profiles: [], pages: [], unavailable: true });
+  });
+  it("finds model families even when numeric substring search returns no profiles", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(json({ profiles: [] }))
+      .mockResolvedValueOnce(json({ profiles: [profile] }))
+      .mockResolvedValueOnce(json({ chunks: [] })));
+    expect((await remoteProductContext(["سوليس 50"])).profiles).toEqual([profile]);
   });
 });
