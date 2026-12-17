@@ -15,6 +15,13 @@ describe('portable customer document workflow',()=>{
   expect(wait.parameters['amount']).toContain('sendAfter');expect(wait.parameters['unit']).toBe('seconds');
   expect(w.connections['Document Five Minute Wait']?.main[0]?.map(e=>e.node)).toEqual(['Document Ready']);
  });
+ it('bypasses the wait only when the server explicitly requests immediate delivery',()=>{
+  expect(node('Document Immediate?').parameters['conditions']).toBeDefined();
+  expect(JSON.stringify(node('Document Immediate?').parameters)).toContain('waitSeconds === 0');
+  expect(w.connections['Document Immediate?']?.main.map(o=>o.map(e=>e.node))).toEqual([['Document Ready'],['Document Five Minute Wait']]);
+  expect(w.connections['Document Prepared?']?.main[0]?.map(e=>e.node)).toEqual(['Document Immediate?']);
+  expect(w.connections['Document Uploaded?']?.main[0]?.map(e=>e.node)).toEqual(['Document Immediate?']);
+ });
  it('sends the requested PDF as a WhatsApp document, not a link-only reply',()=>{
   expect(node('Document Send PDF').parameters['jsonBody']).toContain("type:'document'");
   expect(node('Document Send PDF').parameters['jsonBody']).toContain("$('Document Ready').first().json.document");

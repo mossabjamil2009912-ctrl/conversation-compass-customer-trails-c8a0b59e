@@ -7,7 +7,12 @@ function modelMatches(text:string, model:string) {
   if (compactModel(text).includes(compactModel(model))) return true;
   // This datasheet states BM3 for 29.9/30/35K and BM4 for 40/50K; its library keywords omit the suffix.
   const family = model.replace(/^sun-((?:29\.9|30|35)k-sg01hp3)-eu-bm3$/, "sun-$1").replace(/^sun-((?:40|50)k-sg01hp3)-eu-bm4$/, "sun-$1");
-  return family !== model && compactModel(text).includes(compactModel(family));
+  if (family !== model && compactModel(text).includes(compactModel(family))) return true;
+  // Model family suffixes and descriptive wording vary; retain the electrical family and size.
+  const inverter = model.match(/sun-[\d.]+k-sg\d+(?:hp|lp)\d|s6-eh[\d]p[\d.]+k/i)?.[0];
+  if (inverter && compactModel(text).includes(compactModel(inverter))) return true;
+  const named = model.match(/\b(?:2012emh|bz6248(?:smh)?|fb-l-[\d.]+|hm1d200fa|rmb70100|legend\s*112[sc]|neopower\s*4|maxpower\s*16)\b/i)?.[0];
+  return !!named && compactModel(text).includes(compactModel(named));
 }
 function capacityMatches(text: string, capacity: number) {
   const t = norm(text);

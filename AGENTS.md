@@ -32,3 +32,4 @@ use the editor.
 - The imported ACTES app keeps its existing TanStack Start structure and destination-generated Lovable Cloud clients; preserve the target project's pinned TanStack versions during future migrations. Why: source project settings and dependency upgrades must not overwrite the active backend connection.
 
 - Customer and bot documents share quote-derived snapshots and document generators; delivery state lives in Lovable Cloud and n8n owns persistent waits. Why: prevent cross-customer files, duplicate sends and browser-dependent timers.
+- Product-document assembly enriches approved-source metadata with source model profiles and uses verified manufacturer datasheets only for source gaps; never fetch a caller-supplied URL. Why: tolerate naming differences without substituting unsafe products or enabling arbitrary server requests.
