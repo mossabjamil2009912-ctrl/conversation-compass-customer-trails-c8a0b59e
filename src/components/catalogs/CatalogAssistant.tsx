@@ -2,8 +2,10 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMutation } from "@tanstack/react-query";
 import { brandOf } from "@/lib/catalog-pick";
 import { shareBlob } from "@/lib/file-share";
-import { talkQuote, assistantProductCatalogs } from "@/lib/assistant-quote.functions";
-import { prepareAssistantStudy, finishAssistantStudy } from "@/lib/assistant-study.functions";
+import { talkQuote } from "@/lib/assistant-quote.functions";
+import { prepareAssistantDocument, finishAssistantDocument, downloadAssistantDocument } from "@/lib/assistant-documents.functions";
+import { assistantDocumentIntent } from "@/lib/assistant-document-intent";
+import { DOCUMENT_KINDS, DOCUMENT_LABELS, documentWaitSeconds, type DocumentKind } from "@/lib/customer-documents";
 import { wantsQuote, wantsStudy } from "@/lib/assistant-quote-flow";
 import { AssistantQuoteStep } from "./AssistantQuoteStep";
 import { useEffect, useRef, useState } from "react";
@@ -21,7 +23,7 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { PdfView } from "@/components/PdfView";
-import { findCatalogFile, findProductSpecifications } from "@/lib/catalogs.functions";
+import { findCatalogFile } from "@/lib/catalogs.functions";
 import { useBackLayer } from "@/lib/use-back-layer";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -39,6 +41,7 @@ type Msg = {
   file?: { title: string; url: string | null; media_type: string; blob?: Blob };
   quote?: Awaited<ReturnType<typeof talkQuote>>;
   whatsapp?: string;
+  retryDocument?: DocumentKind;
 };
 
 export const OPEN_ASSISTANT_EVENT = "actes:open-assistant";
@@ -50,15 +53,14 @@ export function CatalogAssistant({
   launcher,
   side = "left",
 }: { launcher?: (open: () => void) => ReactNode; side?: "left" | "right" } = {}) {
-  const quoteTurn = useServerFn(talkQuote),
-    prepareStudy = useServerFn(prepareAssistantStudy),
-    finishStudy = useServerFn(finishAssistantStudy);
+  const quoteTurn = useServerFn(talkQuote);
   const quoteMutation = useMutation({ mutationFn: quoteTurn });
-  const getProductCatalogs = useServerFn(assistantProductCatalogs);
-  const catalogsMutation = useMutation({ mutationFn:getProductCatalogs, onSuccess:(file)=>setViewing({title:"كتالوجات المنتجات",url:file.url,media_type:"pdf"}) });
-  const prepareMutation = useMutation({ mutationFn: prepareStudy });
-  const finishMutation = useMutation({ mutationFn: finishStudy });
-  const studyDeliveredRef = useRef<string | undefined>(undefined);
+  const prepareDocument = useServerFn(prepareAssistantDocument);
+  const finishDocument = useServerFn(finishAssistantDocument);
+  const downloadDocument = useServerFn(downloadAssistantDocument);
+  const prepareMutation = useMutation({ mutationFn: prepareDocument });
+  const finishMutation = useMutation({ mutationFn: finishDocument });
+  const downloadMutation = useMutation({ mutationFn: downloadDocument });
   const productReferenceRef = useRef("");
   const [quoteToken, setQuoteToken] = useState<string>();
   const quotePdfRef = useRef<Uint8Array | null>(null);
@@ -223,38 +225,31 @@ export function CatalogAssistant({
     }
   }
 
-  async function deliverStudy(
-    token: string,
-    result: Awaited<ReturnType<typeof talkQuote>>["result"],
-  ) {
-    if (!quotePdfRef.current) throw new Error("أعد تجهيز عرض السعر أولاً");
-    const prep = await prepareMutation.mutateAsync({ data: { token } });
-    const { assistantStudyDocument } = await import("@/lib/assistant-study-document");
-    const bytes = await assistantStudyDocument(result, quotePdfRef.current);
-    const { supabase } = await import("@/integrations/supabase/client");
-    const { pdfBlob } = await import("@/lib/file-share");
-    const uploaded = await supabase.storage
-      .from("study-files")
-      .uploadToSignedUrl(prep.path, prep.uploadToken, pdfBlob(bytes), {
-        contentType: "application/pdf",
-      });
-    if (uploaded.error) throw new Error("تعذر رفع الدراسة؛ حاول مجدداً");
-    const ready = await finishMutation.mutateAsync({ data: { token, code: prep.code } });
-    setMsgs((m) => [
-      ...m,
-      {
-        role: "assistant",
-        content: `تم تجهيز ملف الدراسة والمخطط الخاص بمنظومتك.\nللتواصل مع فريق ACTES، راسلنا عبر واتساب على **785588400** وأرسل الرمز **${ready.code}**.\n${ready.automaticDelivery ? "سيُرسل الملف آلياً بعد خمس دقائق من استلام الرمز." : "الملف جاهز للتحميل هنا؛ الإرسال الآلي عبر واتساب بانتظار التفعيل، ولا يوجد موعد إرسال مؤكد حالياً."}\nالدراسة تقديرية ببيانات صنعاء المرجعية، وليست مراجعة هندسية ميدانية.`,
-        whatsapp: ready.link,
-        file: {
-          title: "ملف الدراسة والمخطط — ACTES",
-          url: URL.createObjectURL(pdfBlob(bytes)),
-          media_type: "pdf",
-          blob: pdfBlob(bytes),
-        },
-      },
-    ]);
-    studyDeliveredRef.current = token;
+  async function deliverDocument(token: string, kind: DocumentKind) {
+    try {
+      const prep = await prepareMutation.mutateAsync({ data: { token, kind } });
+      if (!prep.ready) {
+        let bytes: Uint8Array;
+        if (prep.layout === "flow") {
+          const { vectorFlowPdf } = await import("@/lib/dom-pdf");
+          bytes = await vectorFlowPdf(prep.html, { width: 760, root: ".qt", breakAt: ".qt tr", mx: 5, my: 6 });
+        } else {
+          const { htmlPagesToPdf } = await import("@/lib/html-pdf");
+          bytes = await htmlPagesToPdf(prep.html);
+        }
+        const { supabase } = await import("@/integrations/supabase/client");
+        const upload = await supabase.storage.from("customer-documents").uploadToSignedUrl(prep.path, prep.uploadToken, new Blob([bytes as BlobPart], { type: "application/pdf" }), { contentType: "application/pdf" });
+        if (upload.error) throw new Error("تعذر رفع الملف؛ أعد المحاولة دون تغيير عرض السعر.");
+        await finishMutation.mutateAsync({ data: { token, code: prep.code } });
+      }
+      const file = await downloadMutation.mutateAsync({ data: { token, code: prep.code } });
+      const content = `تفضل ${DOCUMENT_LABELS[kind]} الخاص بمنظومتك. ${documentWaitSeconds(kind) ? "لإرساله على واتساب، أكد الطلب؛ يصلك بعد خمس دقائق كاملة من وصول التأكيد إلى البوت." : "يمكنك إرساله على واتساب فور التجهيز من الرابط أدناه."}`;
+      setMsgs((m) => [...m, { role: "assistant", content, whatsapp: prep.link, file: { title: DOCUMENT_LABELS[kind], url: file.url, media_type: "pdf" } }]);
+      setViewing({ title: DOCUMENT_LABELS[kind], url: file.url, media_type: "pdf" });
+    } catch (error) {
+      console.error("assistant document", kind, error);
+      setMsgs((m) => [...m, { role: "assistant", content: `تعذر تجهيز ${DOCUMENT_LABELS[kind]}. ${error instanceof Error && /[\u0600-\u06ff]/.test(error.message) ? error.message : "حاول مجدداً؛ عرض السعر وإجاباتك محفوظة."}`, retryDocument: kind }]);
+    }
   }
 
   async function send(text: string, voice = false, option?: string) {
@@ -265,6 +260,49 @@ export function CatalogAssistant({
     setInput("");
     setBusy(true);
     try {
+      const documentKind = assistantDocumentIntent(q);
+      if (documentKind && quoteToken) {
+        if (documentKind === "study-choice") {
+          setMsgs((m) => [...m, { role: "assistant", content: "أي دراسة تريد لهذه المنظومة: دراسة الأداء السنوي أم دراسة الجدوى الاقتصادية؟" }]);
+        } else await deliverDocument(quoteToken, documentKind);
+        return;
+      }
+      const previous =
+        productReferenceRef.current ||
+        msgs.filter((m) => m.role === "user" && brandOf(m.content)).at(-1)?.content ||
+        msgs.filter((m) => m.role === "user").at(-1)?.content;
+      const f = await findCatalogFile({ data: { text: q, ...(previous ? { previous } : {}) } });
+      if (f) {
+        const reply: Msg =
+          f.kind === "one"
+            ? {
+                role: "assistant",
+                content: f.url
+                  ? `تفضل، **${f.title}**:`
+                  : `**${f.title}** — الملف غير متاح حالياً.`,
+                file: { title: f.title, url: f.url, media_type: f.media_type },
+                
+              }
+            : f.kind === "ask"
+              ? {
+                  role: "assistant",
+                  content: `حدد الموديل أو القدرة المطلوبة. المتوفر:\n${f.options
+                    .slice(0, 12)
+                    .map((o) => `- ${o}`)
+                    .join("\n")}`,
+                }
+              : {
+                  role: "assistant",
+                  content: f.options.length
+                    ? `لا يوجد ملف مطابق${f.kw ? ` للقدرة ${f.kw}` : ""}. المتوفر:\n${f.options
+                        .slice(0, 12)
+                        .map((o) => `- ${o}`)
+                        .join("\n")}`
+                    : "لم أتمكن من تحديد الكتالوج بدقة. اكتب الموديل أو أرسل اسمه كما يظهر على الجهاز؛ لن أختار ملفاً لمنتج مختلف.",
+                };
+        setMsgs((m) => [...m, reply]);
+        return;
+      }
       let followup: Awaited<ReturnType<typeof talkQuote>> | undefined;
       if (option || wantsQuote(q) || wantsStudy(q) || quoteToken) {
         const r = await quoteMutation.mutateAsync({
@@ -315,53 +353,10 @@ export function CatalogAssistant({
               ...(file ? { file } : {}),
             },
           ]);
-          if (file && r.studyRequested && (studyDeliveredRef.current !== r.token || wantsStudy(q)))
-            await deliverStudy(r.token, r.result);
+          if (file && documentKind && documentKind !== "study-choice") await deliverDocument(r.token, documentKind);
+          else if (file && r.studyRequested) setMsgs((m) => [...m, { role: "assistant", content: "اختر الملف المطلوب: دراسة الأداء السنوي، دراسة الجدوى الاقتصادية، أو مخطط SLD." }]);
           return;
         }
-      }
-      const previous =
-        productReferenceRef.current ||
-        msgs.filter((m) => m.role === "user" && brandOf(m.content)).at(-1)?.content ||
-        msgs.filter((m) => m.role === "user").at(-1)?.content;
-      const specs = await findProductSpecifications({
-        data: { text: q, ...(previous ? { previous } : {}) },
-      });
-      if (specs) {
-        setMsgs((m) => [...m, { role: "assistant", content: specs.content }]);
-        return;
-      }
-      const f = await findCatalogFile({ data: { text: q, ...(previous ? { previous } : {}) } });
-      if (f) {
-        const reply: Msg =
-          f.kind === "one"
-            ? {
-                role: "assistant",
-                content: f.url
-                  ? `تفضل، **${f.title}**:`
-                  : `**${f.title}** — الملف غير متاح حالياً.`,
-                file: { title: f.title, url: f.url, media_type: f.media_type },
-                ...(followup && !followup.result.step.terminal ? { quote: followup } : {}),
-              }
-            : f.kind === "ask"
-              ? {
-                  role: "assistant",
-                  content: `حدد الموديل أو القدرة المطلوبة. المتوفر:\n${f.options
-                    .slice(0, 12)
-                    .map((o) => `- ${o}`)
-                    .join("\n")}`,
-                }
-              : {
-                  role: "assistant",
-                  content: f.options.length
-                    ? `لا يوجد ملف مطابق${f.kw ? ` للقدرة ${f.kw}` : ""}. المتوفر:\n${f.options
-                        .slice(0, 12)
-                        .map((o) => `- ${o}`)
-                        .join("\n")}`
-                    : "لا يوجد ملف من النوع المطلوب لهذه العلامة حالياً.",
-                };
-        setMsgs((m) => [...m, reply]);
-        return;
       }
       const password = rememberedAdmin();
       const r = await fetchWithQuoteSession("/api/public/catalog-assistant", {
@@ -633,10 +628,10 @@ export function CatalogAssistant({
                       )}
                     </div>
                   )}
-                  {m.quote?.result.step.terminal && <>
-                    <Button className="mt-2 w-full" variant="outline" disabled={catalogsMutation.isPending} onClick={()=>catalogsMutation.mutate({data:{token:m.quote!.token}})}>كتالوجات المنتجات</Button>
-                    {catalogsMutation.error && <p role="alert" className="text-xs text-destructive">{catalogsMutation.error.message}</p>}
-                  </>}
+                  {m.quote?.result.step.terminal && <div className="mt-2 flex flex-col gap-2">
+                    {DOCUMENT_KINDS.map((kind) => <Button key={kind} variant="outline" disabled={busy} onClick={() => void send(DOCUMENT_LABELS[kind])}>{DOCUMENT_LABELS[kind]}</Button>)}
+                  </div>}
+                  {m.retryDocument && <Button className="mt-2 w-full" variant="outline" disabled={busy} onClick={() => void send(DOCUMENT_LABELS[m.retryDocument!])}>إعادة تجهيز {DOCUMENT_LABELS[m.retryDocument]}</Button>}
                   {m.content && (
                     <button
                       onClick={() => (playing === i ? stopAudio() : speak(m.content, i))}

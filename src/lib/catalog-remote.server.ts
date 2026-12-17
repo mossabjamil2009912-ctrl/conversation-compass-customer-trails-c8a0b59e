@@ -54,6 +54,11 @@ export async function remoteProductContext(questions: string[]) {
   if (!q) return { profiles: [], pages: [], unavailable: false };
   try {
     let profiles = profilesSchema.parse(await sourceSpecs({ mode: "profiles", q, limit: "12" })).profiles;
+    if (brand && kw != null) {
+      // Numeric substring search misses model families and profiles containing only model codes.
+      const byBrand = profilesSchema.parse(await sourceSpecs({ mode: "profiles", q: brand, limit: "40" })).profiles;
+      profiles = [...new Map([...profiles, ...byBrand].map((p) => [p.catalog_id, p])).values()];
+    }
     if (brand) profiles = profiles.filter((p) => matchesProductBrand(`${p.title} ${(p.models ?? []).join(" ")}`, brand));
     if (brand && kw != null) {
       const match = pickCatalog(profiles.map((p) => ({ id: p.catalog_id, title: p.title,
