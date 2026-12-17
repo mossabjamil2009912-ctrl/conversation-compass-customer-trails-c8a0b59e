@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { matchMember, normPhone } from "@/lib/user-team";
 
 const team = [
-  { id: "a", name: phone: "773903901", active: true },
-  { id: "b", name: phone: "711111111", active: false },
+  { id: "a", name: "محمد أحمد", phone: "773903901", active: true },
+  { id: "b", name: "علي", phone: "711111111", active: false },
 ];
 
 describe("فريق المستخدم sign-in", () => {
