@@ -4,11 +4,12 @@ import welcome from "@/assets/actes-welcome.jpg.asset.json";
 const w=JSON.parse(readFileSync('n8n/actes-whatsapp-bot-v35--0XTNcO8mFT8cXsEB.json','utf8')) as {nodes:{name:string;type:string;parameters:Record<string,unknown>}[];connections:Record<string,{main:{node:string}[][]}>};
 const node=(name:string)=>{const found=w.nodes.find(n=>n.name===name);if(!found)throw new Error('Missing '+name);return found;};
 describe('portable customer document workflow',()=>{
- it('uses the supplied image only for the welcome header',()=>{
+ it('uses the supplied image for the welcome and other message headers',()=>{
   const source=String(node('State Machine').parameters['jsCode']);
   expect(source).toContain('var WELCOME_IMAGE_URL = "https://conversation-compass-customer-trails.lovable.app'+welcome.url+'";');
   expect(source).toContain("if (st === 'welcome_services' || st === 'start') return WELCOME_IMAGE_URL");
-  expect(source).toContain('var OTHER_MESSAGES_IMAGE_URL = ACTES_HDR;');
+  expect(source).toContain('var OTHER_MESSAGES_IMAGE_URL = "https://conversation-compass-customer-trails.lovable.app'+welcome.url+'";');
+  expect(source).toContain('pre_payload: __cqUi.pre');
  });
  it('waits for the server deadline before asking for the signed PDF',()=>{
   const wait=node('Document Five Minute Wait');expect(wait.type).toBe('n8n-nodes-base.wait');
