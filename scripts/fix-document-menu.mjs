@@ -11,6 +11,10 @@ export function fixDocumentMenu(w) {
       `${marker}\nconst reusable_document_choice = /^cq:result:(quote|catalogs|pvsyst|sld|feas)$/.test(text);\nif (btn_context_id && !reusable_document_choice) {`);
   }
   const name = 'Document Options';
+  const acknowledge = w.nodes.find(n => n.name === 'Document Acknowledge');
+  if (acknowledge && !acknowledge.parameters.jsonBody.includes('خلال لحظات')) {
+    acknowledge.parameters.jsonBody = acknowledge.parameters.jsonBody.replace("$('Document Receive').first().json.text ||", "String($('Document Receive').first().json.text || '').replace('سنرسل ملف PDF على واتساب فور تجهيزه.','سيصلك الملف هنا على واتساب خلال لحظات.').replace('سنرسل ملف PDF على واتساب بعد خمس دقائق.','سيصلك الملف هنا على واتساب خلال دقائق.') ||");
+  }
   const labels = [['quote','عرض السعر'],['catalogs','كتالوجات المنتجات'],['pvsyst','دراسة الأداء السنوي'],['sld','مخطط SLD'],['feas','دراسة الجدوى الاقتصادية']];
   const rows = labels.map(([id,title]) => ({ id: `cq:result:${id}`, title }));
   const jsonBody = `={{ JSON.stringify({messaging_product:'whatsapp',messaging_account_id:'1172474508677497',to:$('Document Context').first().json.phone,type:'interactive',interactive:{type:'list',body:{text:'يمكنك اختيار ملف آخر من ملفات المنظومة.'},action:{button:'ملفات المنظومة',sections:[{title:'ملفات المنظومة',rows:${JSON.stringify(rows)}}]}}}) }}`;

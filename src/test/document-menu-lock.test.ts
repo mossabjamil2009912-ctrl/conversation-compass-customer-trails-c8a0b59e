@@ -45,12 +45,15 @@ describe('reusable WhatsApp document menu',()=>{
     expect(await parse('cq:result:reset','reset')).toEqual([]);
   });
   it('reopens all five files only after a successful PDF send',()=>{
-    expect(workflow.connections['Document Accepted'].main[0].map((e:{node:string})=>e.node)).toContain('Document Options');
+    expect(workflow.connections['Document Accepted'].main[0].map((e:{node:string})=>e.node)).toContain('Document Purchase');
+    expect(workflow.connections['Document Purchase'].main[0].map((e:{node:string})=>e.node)).toEqual(['Document Options']);
     expect(workflow.connections['Document Send Accepted?'].main[0].map((e:{node:string})=>e.node)).toEqual(['Document Accepted']);
     const expression=node('Document Options').parameters.jsonBody.slice(3,-2);
     const payload=JSON.parse(new Function('$','return '+expression)(()=>({first:()=>({json:{phone:'967700000000'}})})));
     expect(payload.to).toBe('967700000000');
     expect(payload.messaging_account_id).toBe('1172474508677497');
     expect(payload.interactive.action.sections[0].rows.map((r:{id:string})=>r.id)).toEqual(['cq:result:quote','cq:result:catalogs','cq:result:pvsyst','cq:result:sld','cq:result:feas']);
+    const purchase=JSON.parse(new Function('$','return '+node('Document Purchase').parameters.jsonBody.slice(3,-2))(()=>({first:()=>({json:{phone:'967700000000'}})})));
+    expect(purchase.interactive.action.buttons[0].reply).toEqual({id:'cq:result:buy',title:'متابعة الشراء'});
   });
 });
