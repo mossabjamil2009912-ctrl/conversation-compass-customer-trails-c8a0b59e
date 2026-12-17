@@ -29,6 +29,13 @@
       "when": 1797466357266,
       "tag": "0003_import_study_message_schedule",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797466363540,
+      "tag": "0004_import_schema_label",
+      "breakpoints": true
     }
   ]
 }
