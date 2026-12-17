@@ -21,7 +21,7 @@ export function reportCategory(line: {
   if (line.category) return line.category;
   const name = line.name.trim();
   if (/^(?:إنفرتر|انفرتر|inverter)/i.test(name)) return "inverters";
-  if (/^(?:الواح|ألواح|لوح|panel)/i.test(name)) return "panels";
+  if (/^(?:الواح|ألواح|لوح(?:\s|$)|panels?(?:\s|$))/i.test(name)) return "panels";
   if (/^(?:بطارية|بطاريات|battery)/i.test(name)) return "batteries";
   return null;
 }

@@ -52,6 +52,7 @@ describe("product catalogs of the exact quote",()=>{
  const lines=[line("PV_SUNTECH_720","ألواح سنتك 720 وات"),line("INV_DEYE_20K_3P","إنفرتر دايا 20 كيلو 3 فاز"),line("BAT_FIDUS_16K","بطارية بايلونتك 16 كيلو")];
  const docs=[doc("battery","Pylontech Fidus 16kWh"),doc("inverter","Deye 14-20K","Three Phase LP3"),doc("panel","Suntech 700-720W")];
  it("orders panel then inverter then battery independent of source order",()=>expect(selectProductDocuments(lines,docs).map(d=>d.id)).toEqual(["panel","inverter","battery"]));
+ it("does not mistake an AC protection board for a solar panel",()=>expect(selectProductDocuments([...lines,line("ac_05","لوحة حماية تيار متردد 50kw")],docs).map(d=>d.id)).toEqual(["panel","inverter","battery"]));
  it("adds no battery catalog to a quote without batteries",()=>expect(selectProductDocuments(lines.slice(0,2),docs).map(d=>d.id)).toEqual(["panel","inverter"]));
  it("deduplicates a shared catalog for multiple matching products",()=>expect(selectProductDocuments([lines[0]!,line("PV_SUNTECH_715","ألواح سنتك 715 وات")],docs)).toHaveLength(1));
  it("rejects missing products instead of returning a partial file",()=>expect(()=>selectProductDocuments(lines,docs.slice(1))).toThrow("لا يتوفر كتالوج مطابق"));
