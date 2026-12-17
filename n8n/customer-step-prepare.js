@@ -22,7 +22,17 @@ const resume =
   !/^aq_|^buy_|^study_|^sld_/.test(text);
 const use_customer_step = text !== "0" && (entry || step.startsWith("cq_") || resume);
 if (entry && step !== "menu_sys3") saved = { state: { answers: [] }, draft: {} };
-const normalizedInput = cqFlowInput(incoming, saved);
+let normalizedInput = cqFlowInput(incoming, saved);
+if (normalizedInput.trim() === "رجوع") normalizedInput = "back_step";
+// Keep combination selections compatible with the already-published quote endpoint.
+const bundle = normalizedInput.match(/^cq:extras:bundle:((?:lp|grid|mount)(?:\+(?:lp|grid|mount))*)$/);
+if (bundle) {
+  saved.draft = Object.fromEntries(bundle[1].split("+").map(id => [id, 1]));
+  normalizedInput = "cq:extras:continue";
+} else if (normalizedInput === "cq:extras:none") {
+  saved.draft = {};
+  normalizedInput = "cq:extras:continue";
+}
 const validName = step === "cq_name" && normalizedInput.trim().length >= 2 && normalizedInput.trim().length <= 120 && !/^(?:cq:|back_step|__invalid)/.test(normalizedInput);
 const input = step === "cq_name" ? validName ? "quote" : "" : (entry && step !== "menu_sys3") ? "" : normalizedInput;
 return [

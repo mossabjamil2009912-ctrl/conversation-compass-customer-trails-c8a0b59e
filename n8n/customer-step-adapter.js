@@ -86,7 +86,7 @@ if (text !== "0" && (__cqEntry || /^cq_/.test(step) || __cqResume)) {
       recipient_type: "individual",
       to: phone,
       type: "text",
-      text: { body: "اكتب اسمك لحفظ عرض السعر\n\n00 — → رجوع" },
+      text: { body: "أدخل اسمك لحفظ عرض السعر\n\nللعودة للخطوة السابقة أرسل: رجوع" },
     };
   } else if (__cqAction === "quote") {
     __cqSend = true;

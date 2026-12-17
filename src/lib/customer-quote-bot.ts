@@ -27,7 +27,7 @@ export async function botQuoteTurn(
 ) {
   const text = normalizeBotInput(input.input);
   const action =
-    text === "back_step" || text === "00" || text === "العودة خطوة"
+    text === "back_step" || text === "00" || text === "العودة خطوة" || text === "رجوع"
       ? "back"
       : text === "reset"
         ? "reset"
@@ -62,7 +62,14 @@ export async function botQuoteTurn(
     };
   let value: AnswerValue | undefined;
   if (step.multi) {
-    if (picked?.id === "continue" || text === "متابعة") value = draft;
+    const bundle = step.id === "extras" ? text.match(/^cq:extras:bundle:((?:lp|grid|mount)(?:\+(?:lp|grid|mount))*)$/) : null;
+    if (bundle) {
+      const ids = bundle[1]!.split("+");
+      if (ids.some(id => !step.options.some(o => o.id === id)))
+        return { ...result, draft, selectedAction: "", error: "اختر أحد الخيارات المتاحة" };
+      value = Object.fromEntries(ids.map(id => [id, 1]));
+    } else if (text === "cq:extras:none") value = {};
+    else if (picked?.id === "continue" || text === "متابعة") value = draft;
     else if (picked) {
       draft = { ...draft, [picked.id]: draft[picked.id] ? 0 : 1 };
       return { ...result, draft, selectedAction: "" };
@@ -83,6 +90,20 @@ export async function botQuoteTurn(
   return { ...result, draft: result.error ? draft : {}, selectedAction: "" };
 }
 
+/** Only offer combinations of items the quote engine actually allows. */
+export function extrasChoices(step: QuoteStep) {
+  const names: Record<string, string> = { lp: "مانعات الصواعق", grid: "لوحة توزيع", mount: "قواعد الألواح" };
+  const ids = ["lp", "grid", "mount"].filter(id => step.options.some(o => o.id === id));
+  const choices = ids.map(id => ({ id: `bundle:${id}`, label: names[id]!, description: "صنف اختياري — يضاف حسب رغبتك" }));
+  for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
+    const a = ids[i]!, b = ids[j]!;
+    choices.push({ id: `bundle:${a}+${b}`, label: [a === "lp" ? "صواعق" : names[a], b === "mount" ? "قواعد ألواح" : names[b]].join(" + "), description: "صنفان اختياريان — يضافان معاً" });
+  }
+  if (ids.length === 3) choices.push({ id: "bundle:lp+grid+mount", label: "جميع البنود", description: "الصواعق ولوحة التوزيع وقواعد الألواح — أصناف اختيارية" });
+  choices.push({ id: "none", label: "متابعة بدون إضافات", description: "تجاوز جميع الأصناف الاختيارية" });
+  return choices;
+}
+
 /** Preserve full labels; extras use short titles with the original label in the description. */
 export function quoteWhatsApp(
   step: QuoteStep,
@@ -96,17 +117,18 @@ export function quoteWhatsApp(
     mount: "قواعد الألواح",
     continue: "متابعة لعرض السعر",
   };
-  const options = step.options.map((o) => ({
+  const source = step.id === "extras" ? extrasChoices(step) : step.options;
+  const options = source.map((o) => ({
     ...o,
     label: (step.multi && draft[o.id] ? "✓ " : "") +
       (step.id === "extras" ? (extraTitles[o.id] ?? o.label) : o.label),
     ...(step.id === "extras" ? {
-      description: [o.label, o.description].filter(Boolean).join(" — ").slice(0, 72),
+      description: o.description ?? "صنف اختياري",
     } : {}),
   }));
   const back = step.id !== "system";
   const body = [error, step.title, step.description,
-    step.id === "extras" ? "اختر بنداً لتحديده أو إلغائه. أعد فتح القائمة لاختيار بند آخر، ثم اضغط متابعة." : "",
+    step.id === "extras" ? "هذه أصناف اختيارية. اختر الصنف أو المجموعة المطلوبة بنقرة واحدة، أو تابع بدون إضافات." : "",
   ].filter(Boolean).join("\n\n");
   const envelope = { messaging_product: "whatsapp", recipient_type: "individual", to: phone };
   const all = [
@@ -165,7 +187,7 @@ export function quoteWhatsApp(
     };
   const fields =
     step.fields.length === 1
-      ? "اكتب القيمة ثم أرسلها."
+      ? `أدخل ${step.fields[0]?.label ?? "المبلغ المطلوب"}.`
       : step.fields.length
         ? `أرسل القيم بالترتيب، وافصل بينها بفاصلة:\n${step.fields.map((f, i) => `${i + 1} — ${f.label}${f.optional ? " (اختياري)" : ""}`).join("\n")}`
         : "";
@@ -174,7 +196,7 @@ export function quoteWhatsApp(
     fields,
     ...options.map((o, i) => `${i + 1} — ${o.label}${o.description ? `\n${o.description}` : ""}`),
     step.multi ? "اختر رقماً لتفعيل البند أو إلغائه، ثم اختر متابعة." : "",
-    back ? "00 — → رجوع" : "",
+    back ? "للعودة للخطوة السابقة أرسل: رجوع" : "",
   ]
     .filter(Boolean)
     .join("\n\n");

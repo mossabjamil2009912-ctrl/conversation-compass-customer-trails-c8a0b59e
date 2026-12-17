@@ -105,4 +105,16 @@ describe("n8n shared customer adapter", () => {
     expect(prepare).not.toContain("SUP_TICKET_SECRET");
     expect(adapter).not.toContain("httpRequest");
   });
+  it("converts each one-tap bundle to an exact draft for the published endpoint", () => {
+    const runPrep = new Function("savedSession", "message",
+      `${flowHelpers};function $(n){return {first:()=>({json:n==='Get Session'?savedSession:message})}}const $input={first:()=>({json:{}})};${prepare}`);
+    for (const ids of [["lp"],["grid"],["mount"],["lp","grid"],["lp","mount"],["grid","mount"],["lp","grid","mount"],[]]) {
+      const saved={state:result.state,draft:{lp:1,grid:1,mount:1}};
+      const text=ids.length ? `cq:extras:bundle:${ids.join("+")}` : "cq:extras:none";
+      const request=runPrep({step:"cq_step",pump_capacity:"CQ1:"+JSON.stringify(saved)},{text,phone:"967700000000"})[0].json.customer_step_request;
+      expect(request.input).toBe("cq:extras:continue");
+      expect(request.draft).toEqual(Object.fromEntries(ids.map(id=>[id,1])));
+      expect(request.state).toEqual(result.state);
+    }
+  });
 });

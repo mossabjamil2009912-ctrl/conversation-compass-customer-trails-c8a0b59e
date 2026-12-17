@@ -23,8 +23,8 @@ describe("WhatsApp image and extras menu", () => {
     if (!("interactive" in p)) throw new Error("Expected list payload");
     expect(p.interactive?.type).toBe("list");
     const rows = p.interactive?.action.sections?.[0]?.rows;
-    expect(rows?.map(r => r.title)).toEqual(["✓ مانعات الصواعق", "✓ لوحة المولد أو الشبكة", "قواعد الألواح", "متابعة لعرض السعر", "→ رجوع"]);
-    expect(rows?.[1]?.description).toBe(step.options[1]?.label);
+    expect(rows?.map(r => r.title)).toEqual(["مانعات الصواعق", "لوحة توزيع", "قواعد الألواح", "صواعق + لوحة توزيع", "صواعق + قواعد ألواح", "لوحة توزيع + قواعد ألواح", "جميع البنود", "متابعة بدون إضافات", "→ رجوع"]);
+    expect(rows?.every(r => r.title.length <= 24)).toBe(true);
   });
   it("keeps several choices and toggles one off before continue", async () => {
     const base = { step, state: { answers: [] }, lines: [] } as unknown as QuoteResult;
@@ -41,7 +41,7 @@ describe("WhatsApp image and extras menu", () => {
   it("repairs an older text response and accompanies its list with the uploaded image", () => {
     const result = ui({step,draft:{mount:1}}, {type:"text",text:{body:"old"}}, "https://example.test/actes.jpg", "967700000000");
     expect(result.payload.interactive.type).toBe("list");
-    expect(result.payload.interactive.action.sections[0].rows[2].title).toBe("✓ قواعد الألواح");
+    expect(result.payload.interactive.action.sections[0].rows[2].title).toBe("قواعد الألواح");
     expect(result.pre.image.link).toBe("https://example.test/actes.jpg");
     expect(result.payload.interactive.header).toBeUndefined();
   });
@@ -52,5 +52,24 @@ describe("WhatsApp image and extras menu", () => {
     expect(ui(r,{type:"text",text:{body:"مرحبا"}},image,"phone").payload.image).toEqual({link:image,caption:"مرحبا"});
     const doc = {type:"document",document:{link:"https://example.test/file.pdf"}};
     expect(ui(r,doc,image,"phone").payload).toBe(doc);
+  });
+  for (const ids of [["lp"],["grid"],["mount"],["lp","grid"],["lp","mount"],["grid","mount"],["lp","grid","mount"]]) {
+    it(`applies ${ids.join("+")} with one choice and replaces earlier selections`, async () => {
+      const base = {step,state:{answers:[]},lines:[]} as unknown as QuoteResult;
+      const calls: unknown[] = [];
+      await botQuoteTurn({state:base.state,draft:{lp:1,grid:1,mount:1},input:`cq:extras:bundle:${ids.join("+")}`},async request => {calls.push(request);return base;});
+      expect(calls.at(-1)).toMatchObject({action:"answer",value:Object.fromEntries(ids.map(id => [id,1]))});
+    });
+  }
+  it("continues without optional items and rejects unavailable combinations",async()=>{
+    const base = {step,state:{answers:[]},lines:[]} as unknown as QuoteResult;
+    const calls: unknown[]=[];
+    const run=async (request:unknown)=>{calls.push(request);return base;};
+    await botQuoteTurn({state:base.state,draft:{lp:1},input:"cq:extras:none"},run);
+    expect(calls.at(-1)).toMatchObject({action:"answer",value:{}});
+    const restricted={...base,step:{...step,options:step.options.filter(o=>o.id!=="grid")}};
+    expect((await botQuoteTurn({state:base.state,draft:{},input:"cq:extras:bundle:lp+grid"},async()=>restricted)).error).toBeDefined();
+    const p=ui({step:restricted.step},{type:"text",text:{body:"old"}},"image","phone");
+    expect(p.payload.interactive.action.sections[0].rows.some((r:{id:string})=>r.id.includes("grid"))).toBe(false);
   });
 });
