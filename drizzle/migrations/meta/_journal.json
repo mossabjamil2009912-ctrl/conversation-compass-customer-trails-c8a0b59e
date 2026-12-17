@@ -15,6 +15,13 @@
       "when": 1797466342269,
       "tag": "0001_import_user_team",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797466350947,
+      "tag": "0002_import_quote_origin",
+      "breakpoints": true
     }
   ]
 }

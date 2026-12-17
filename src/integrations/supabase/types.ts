@@ -837,6 +837,7 @@ export type Database = {
           city: string | null
           created_at: string
           created_by_team_id: string | null
+          created_via: string | null
           customer_id: string | null
           customer_name: string | null
           id: string
@@ -851,6 +852,7 @@ export type Database = {
           city?: string | null
           created_at?: string
           created_by_team_id?: string | null
+          created_via?: string | null
           customer_id?: string | null
           customer_name?: string | null
           id?: string
@@ -864,6 +866,7 @@ export type Database = {
           city?: string | null
           created_at?: string
           created_by_team_id?: string | null
+          created_via?: string | null
           customer_id?: string | null
           customer_name?: string | null
           id?: string
