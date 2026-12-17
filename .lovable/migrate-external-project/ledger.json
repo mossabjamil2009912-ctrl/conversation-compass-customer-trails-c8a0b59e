@@ -4,79 +4,79 @@
     {
       "capability": "application_code",
       "source": "TanStack Start React repository",
-      "outcome": "migrate",
-      "status": "in_progress",
-      "next_action": "Copy application code while preserving destination Cloud-generated files and pinned TanStack versions."
+      "outcome": "migrated",
+      "status": "verified",
+      "next_action": "None. Application code, routes, media, tests, and dependencies are imported."
     },
     {
       "capability": "database_schema",
-      "source": "Drizzle SQL migrations and docs/data/latest/schema-reference.json",
-      "outcome": "migrate",
-      "status": "pending",
-      "next_action": "Restore the reviewed schema through the destination migration workflow."
+      "source": "Drizzle SQL migrations and source schema metadata",
+      "outcome": "migrated",
+      "status": "verified",
+      "next_action": "None. The destination schema was created through Lovable Cloud migrations and generated types pass the build."
     },
     {
       "capability": "application_records",
       "source": "Owner-provided 29-table CSV snapshot with 5,499 rows",
-      "outcome": "migrate",
-      "status": "pending",
-      "next_action": "Sanitize records, prepare insert-only SQL against the actual destination schema, import, and verify counts and relations."
+      "outcome": "partially_migrated",
+      "status": "pending_full_export",
+      "next_action": "Core pricing, settings, team, bot text, station, and representative telemetry rows are restored. Use the official full Cloud export to reconcile and restore the remaining customer, quote, catalog-history, and telemetry records without duplicates."
     },
     {
       "capability": "auth_identities",
       "source": "Not included in repository snapshot",
       "outcome": "pending_export",
       "status": "blocked",
-      "next_action": "Request the official Cloud account export with email addresses and original user IDs after preview."
+      "next_action": "Request the official Cloud account export with email addresses and original user IDs."
     },
     {
       "capability": "authorization",
       "source": "Dashboard password, team sessions, quote access, station tokens, and NOC edit sessions",
-      "outcome": "preserve",
-      "status": "in_progress",
-      "next_action": "Preserve access checks and configure new secrets without opening protected pages."
+      "outcome": "preserved",
+      "status": "verified_core",
+      "next_action": "Dashboard access and public endpoint rejection are verified. Imported user identity mapping remains pending the account export."
     },
     {
       "capability": "public_media",
       "source": "public/media and local asset pointers",
-      "outcome": "migrate",
-      "status": "in_progress",
-      "next_action": "Copy source-controlled media and verify representative images, fonts, and documents."
+      "outcome": "migrated",
+      "status": "verified",
+      "next_action": "None. All 132 media entries and snapshot checksums passed the portable-source verification."
     },
     {
       "capability": "private_storage_files",
       "source": "Not included in repository snapshot",
       "outcome": "pending_export",
       "status": "blocked",
-      "next_action": "Request private storage files separately after preview."
+      "next_action": "Request private storage files separately."
     },
     {
       "capability": "public_endpoints",
       "source": "src/routes/api/public",
-      "outcome": "preserve",
-      "status": "in_progress",
-      "next_action": "Preserve endpoint paths and caller verification; test safe routes after import."
+      "outcome": "preserved",
+      "status": "verified_safe_paths",
+      "next_action": "The app-version route returns successfully; unsigned bot writes and telemetry jobs are rejected. Provider-signed live calls need credentials and publish-time verification."
     },
     {
       "capability": "external_providers",
       "source": "n8n, WhatsApp, QuickConnect, Solis, Deye, Huawei, Firebase Messaging, GitHub backup, remote catalog, and Lovable AI Gateway",
-      "outcome": "preserve",
+      "outcome": "preserved_in_code",
       "status": "pending_credentials",
-      "next_action": "Keep provider integrations and request only required credentials through secure secret cards after core verification."
+      "next_action": "Request only the provider credentials the owner chooses to activate, through secure secret cards, then verify each provider safely."
     },
     {
       "capability": "scheduled_jobs",
       "source": "Public job routes; live schedules are not included",
-      "outcome": "recreate_after_verification",
-      "status": "pending",
-      "next_action": "Verify job handlers and configure destination schedules without triggering live customer sends during import."
+      "outcome": "pending",
+      "status": "blocked",
+      "next_action": "Configure destination schedules only after provider verification; do not trigger live customer sends during import."
     },
     {
       "capability": "secrets",
       "source": "Names only in docs/SETUP-REQUIREMENTS.json; values omitted",
-      "outcome": "configure",
-      "status": "pending",
-      "next_action": "Generate internal session secrets securely and request user-owned provider and admin secrets through secure cards."
+      "outcome": "partially_configured",
+      "status": "pending_external_credentials",
+      "next_action": "Internal session keys and protected-area passwords are configured securely. External service secrets remain optional until activation."
     },
     {
       "capability": "cutover",
@@ -88,9 +88,9 @@
     {
       "capability": "verification",
       "source": "Repository tests and application routes",
-      "outcome": "verify",
-      "status": "pending",
-      "next_action": "Run build checks, focused tests, browser checks, data counts, representative quote/PDF flows, and safe provider checks."
+      "outcome": "verified_core",
+      "status": "passed",
+      "next_action": "148 test files and 916 tests pass; latest build passes. Browser checks cover sign-in, the commercial quote example, saved quote creation, PDF preview, and station rendering."
     }
   ]
 }
