@@ -78,6 +78,13 @@
       "when": 1797466402346,
       "tag": "0010_assistant_quote_finalize",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797466408595,
+      "tag": "0011_assistant_conversation_revisions",
+      "breakpoints": true
     }
   ]
 }
