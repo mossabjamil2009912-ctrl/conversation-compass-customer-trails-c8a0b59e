@@ -22,7 +22,16 @@ export function AssistantBubble() {
   }, [isCustomer]);
   const lift = path.startsWith("/acts") ? "bottom-20" : "bottom-4";
   return (
+    <>
+    <CatalogAssistant active={!isCustomer} side="right" launcher={(open) => (
+      <button type="button" aria-label="المساعد الذكي" onClick={open} className={`fixed ${lift} right-4 z-40 flex h-16 w-16 items-center justify-center rounded-full p-[3px] shadow-2xl`}>
+        <span className="actes-orb-ring absolute inset-0 rounded-full" aria-hidden="true" />
+        <span className="relative flex h-full w-full items-center justify-center rounded-full bg-background"><img src={logoClean} alt="" className="w-[68%] object-contain" /></span>
+      </button>
+    )} />
     <CatalogAssistant
+      customer
+      active={isCustomer}
       side="right"
       launcher={(open) =>
         isCustomer && !used ? null : (
@@ -40,5 +49,6 @@ export function AssistantBubble() {
         )
       }
     />
+    </>
   );
 }

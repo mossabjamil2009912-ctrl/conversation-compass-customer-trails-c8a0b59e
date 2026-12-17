@@ -1,22 +1,20 @@
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation } from "@tanstack/react-query";
 import { brandOf } from "@/lib/catalog-pick";
-import { shareBlob } from "@/lib/file-share";
+import { AssistantFileCard, type AssistantFile } from "./AssistantFileCard";
+import { assistantDelivery, assistantRequestLink, assistantRequestNotice } from "@/lib/assistant-presentation";
 import { talkQuote } from "@/lib/assistant-quote.functions";
 import { prepareAssistantDocument, finishAssistantDocument, downloadAssistantDocument } from "@/lib/assistant-documents.functions";
 import { assistantDocumentIntent } from "@/lib/assistant-document-intent";
-import { DOCUMENT_KINDS, DOCUMENT_LABELS, documentWaitSeconds, type DocumentKind } from "@/lib/customer-documents";
+import { DOCUMENT_KINDS, DOCUMENT_LABELS, type DocumentKind } from "@/lib/customer-documents";
 import { wantsQuote, wantsStudy } from "@/lib/assistant-quote-flow";
 import { AssistantQuoteStep } from "./AssistantQuoteStep";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowUp,
-  Download,
-  Eye,
   FileText,
   Loader2,
   Mic,
-  Share2,
   Square,
   Volume2,
   X,
@@ -52,7 +50,9 @@ const SUGGEST = ["كم سعر سوليس 50؟", "ما حالة محطتي الآ
 export function CatalogAssistant({
   launcher,
   side = "left",
-}: { launcher?: (open: () => void) => ReactNode; side?: "left" | "right" } = {}) {
+  customer = false,
+  active = true,
+}: { launcher?: (open: () => void) => ReactNode; side?: "left" | "right"; customer?: boolean; active?: boolean } = {}) {
   const quoteTurn = useServerFn(talkQuote);
   const quoteMutation = useMutation({ mutationFn: quoteTurn });
   const prepareDocument = useServerFn(prepareAssistantDocument);
@@ -63,7 +63,7 @@ export function CatalogAssistant({
   const downloadMutation = useMutation({ mutationFn: downloadDocument });
   const productReferenceRef = useRef("");
   const [quoteToken, setQuoteToken] = useState<string>();
-  const quotePdfRef = useRef<Uint8Array | null>(null);
+  const [documents, setDocuments] = useState<Record<string, Partial<Record<DocumentKind, { file?: AssistantFile; whatsapp?: string; notice?: string }>>>>({});
   const [open, setOpen] = useState(false);
   const [viewing, setViewing] = useState<{ title: string; url: string; media_type: string } | null>(
     null,
@@ -88,11 +88,14 @@ export function CatalogAssistant({
   }, []);
   // The corner bubble's instance can also be opened from elsewhere (customer «المساعد الذكي» button).
   useEffect(() => {
-    if (!launcher) return;
+    if (!launcher || !active) return;
     const on = () => setOpen(true);
     window.addEventListener(OPEN_ASSISTANT_EVENT, on);
     return () => window.removeEventListener(OPEN_ASSISTANT_EVENT, on);
-  }, [launcher]);
+  }, [launcher, active]);
+  useEffect(() => {
+    if (!active) closeAssistant();
+  }, [active]);
 
   function stopAudio() {
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();
@@ -225,7 +228,13 @@ export function CatalogAssistant({
     }
   }
 
+  function openFile(file: AssistantFile) {
+    if (file.url) setViewing({ title: file.title, url: file.url, media_type: file.media_type });
+  }
+
   async function deliverDocument(token: string, kind: DocumentKind) {
+    const cached = documents[token]?.[kind];
+    if (cached) { if (cached.file) openFile(cached.file); return; }
     try {
       const prep = await prepareMutation.mutateAsync({ data: { token, kind } });
       if (!prep.ready) {
@@ -242,10 +251,12 @@ export function CatalogAssistant({
         if (upload.error) throw new Error("تعذر رفع الملف؛ أعد المحاولة دون تغيير عرض السعر.");
         await finishMutation.mutateAsync({ data: { token, code: prep.code } });
       }
-      const file = await downloadMutation.mutateAsync({ data: { token, code: prep.code } });
-      const content = `تفضل ${DOCUMENT_LABELS[kind]} الخاص بمنظومتك. ${documentWaitSeconds(kind) ? "لإرساله على واتساب، أكد الطلب؛ يصلك بعد خمس دقائق كاملة من وصول التأكيد إلى البوت." : "يمكنك إرساله على واتساب فور التجهيز من الرابط أدناه."}`;
-      setMsgs((m) => [...m, { role: "assistant", content, whatsapp: prep.link, file: { title: DOCUMENT_LABELS[kind], url: file.url, media_type: "pdf" } }]);
-      setViewing({ title: DOCUMENT_LABELS[kind], url: file.url, media_type: "pdf" });
+      const quoteNo = msgs.find((m) => m.quote?.token === token)?.quote?.quoteNo ?? token;
+      const slot = assistantDelivery(customer, kind) === "whatsapp"
+        ? { whatsapp: assistantRequestLink(kind, quoteNo, prep.code), notice: assistantRequestNotice(kind) }
+        : { file: { title: DOCUMENT_LABELS[kind], url: (await downloadMutation.mutateAsync({ data: { token, code: prep.code } })).url, media_type: "pdf" } };
+      setDocuments((previous) => ({ ...previous, [token]: { ...previous[token], [kind]: slot } }));
+
     } catch (error) {
       console.error("assistant document", kind, error);
       setMsgs((m) => [...m, { role: "assistant", content: `تعذر تجهيز ${DOCUMENT_LABELS[kind]}. ${error instanceof Error && /[\u0600-\u06ff]/.test(error.message) ? error.message : "حاول مجدداً؛ عرض السعر وإجاباتك محفوظة."}`, retryDocument: kind }]);
@@ -319,42 +330,22 @@ export function CatalogAssistant({
         productReferenceRef.current = r.productReference;
         followup = r;
         if (r.handled) {
-          if (!r.result.step.terminal || r.clarification) quotePdfRef.current = null;
-          let file: Msg["file"];
-          if (r.result.step.terminal && r.quoteNo) {
-            const { quotePdfBase64 } = await import("@/lib/quote-document");
-            const b64 = await quotePdfBase64(
-              r.quoteNo,
-              { name: "", phone: "", city: "" },
-              r.result.lines,
-              r.result.notes,
-            );
-            const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-            quotePdfRef.current = bytes;
-            const { pdfBlob } = await import("@/lib/file-share");
-            file = {
-              title: `عرض سعر ${r.quoteNo} — ACTES`,
-              url: URL.createObjectURL(pdfBlob(bytes)),
-              media_type: "pdf",
-              blob: pdfBlob(bytes),
-            };
-          }
+
           setMsgs((m) => [
             ...m,
             {
               role: "assistant",
-              content: file
-                ? "تفضل عرض السعر الرسمي. يمكنك طلب الدراسة والمخطط لهذه المنظومة."
+              content: r.result.step.terminal && !r.clarification
+                ? "عرض منظومتك جاهز. اختر الملف المطلوب أدناه."
                 : r.clarification ||
                   [r.result.error, r.result.step.title, r.result.step.description]
                     .filter(Boolean)
                     .join("\n"),
               ...(!r.clarification ? { quote: r } : {}),
-              ...(file ? { file } : {}),
+
             },
           ]);
-          if (file && documentKind && documentKind !== "study-choice") await deliverDocument(r.token, documentKind);
-          else if (file && r.studyRequested) setMsgs((m) => [...m, { role: "assistant", content: "اختر الملف المطلوب: دراسة الأداء السنوي، دراسة الجدوى الاقتصادية، أو مخطط SLD." }]);
+          if (r.result.step.terminal && documentKind && documentKind !== "study-choice") await deliverDocument(r.token, documentKind);
           return;
         }
       }
@@ -448,7 +439,8 @@ export function CatalogAssistant({
 
   if (!open) {
     if (launcher) return <>{launcher(() => setOpen(true))}</>;
-    return (
+    if (!active) return null;
+  return (
       <button
         onClick={() => setOpen(true)}
         aria-label="المساعد الذكي"
@@ -575,61 +567,18 @@ export function CatalogAssistant({
                       مراسلة فريق ACTES عبر واتساب
                     </a>
                   )}
-                  {m.file && (
-                    <div className="mt-2 rounded-xl border border-border bg-background p-2">
-                      <div className="mb-2 flex items-center gap-2 text-xs font-semibold">
-                        <FileText className="h-4 w-4 shrink-0 text-primary" />
-                        <span className="line-clamp-2">{m.file.title}</span>
-                      </div>
-                      {m.file.url ? (
-                        <div className="flex gap-2">
-                          <Button
-                            size="sm"
-                            onClick={() => {
-                              const file = m.file;
-                              if (file?.url)
-                                setViewing({
-                                  title: file.title,
-                                  url: file.url,
-                                  media_type: file.media_type,
-                                });
-                            }}
-                            className="flex-1 gap-1"
-                          >
-                            <Eye className="h-3.5 w-3.5" />
-                            فتح
-                          </Button>
-                          {m.file.blob && (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              aria-label="مشاركة الملف"
-                              onClick={() => {
-                                if (m.file?.blob)
-                                  void shareBlob(m.file.blob, `${m.file.title}.pdf`);
-                              }}
-                            >
-                              <Share2 className="h-3.5 w-3.5" />
-                            </Button>
-                          )}
-                          {m.file.media_type !== "youtube" && (
-                            <a
-                              href={m.file.url}
-                              download={`${m.file.title}.${m.file.media_type === "video" ? "mp4" : "pdf"}`}
-                              className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-border px-2 py-1.5 text-xs"
-                            >
-                              <Download className="h-3.5 w-3.5" />
-                              تحميل
-                            </a>
-                          )}
-                        </div>
-                      ) : (
-                        <p className="text-xs text-muted-foreground">الملف غير مرفوع بعد</p>
-                      )}
-                    </div>
-                  )}
+                  {m.file && <AssistantFileCard file={m.file} onOpen={openFile} />}
                   {m.quote?.result.step.terminal && <div className="mt-2 flex flex-col gap-2">
-                    {DOCUMENT_KINDS.map((kind) => <Button key={kind} variant="outline" disabled={busy} onClick={() => void send(DOCUMENT_LABELS[kind])}>{DOCUMENT_LABELS[kind]}</Button>)}
+                    {DOCUMENT_KINDS.map((kind) => {
+                      const token = m.quote!.token;
+                      const slot = documents[token]?.[kind];
+                      return <div key={kind} data-testid={`assistant-document-${kind}`}>
+                        {slot?.file ? <AssistantFileCard file={slot.file} onOpen={openFile} /> : slot?.whatsapp ? <>
+                          <p className="mb-2 text-sm leading-relaxed">{slot.notice}</p>
+                          <a className="block rounded-lg bg-primary px-3 py-2 text-center text-primary-foreground" href={slot.whatsapp} target="_blank" rel="noopener noreferrer">إشعار وتأكيد الطلب عبر واتساب</a>
+                        </> : <Button className="w-full" variant="outline" disabled={busy} onClick={() => void send(DOCUMENT_LABELS[kind])}>{DOCUMENT_LABELS[kind]}</Button>}
+                      </div>;
+                    })}
                   </div>}
                   {m.retryDocument && <Button className="mt-2 w-full" variant="outline" disabled={busy} onClick={() => void send(DOCUMENT_LABELS[m.retryDocument!])}>إعادة تجهيز {DOCUMENT_LABELS[m.retryDocument]}</Button>}
                   {m.content && (
