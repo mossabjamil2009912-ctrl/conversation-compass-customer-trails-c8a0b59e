@@ -20,10 +20,10 @@ describe("customer/bot document delivery",()=>{
  });
  it("binds the first sender and waits five full minutes",async()=>{
   const {db,row}=database();const r=await documentBotAction(db,{...input,action:"receive"},0);
-  expect(row.recipient).toBe("+967785111222");expect(row.send_after).toBe(documentDue(0));expect(r).toMatchObject({kind:"queued",waitSeconds:300,text:documentConfirmation("sld")});
+  expect(row['recipient']).toBe("+967785111222");expect(row['send_after']).toBe(documentDue(0));expect(r).toMatchObject({kind:"queued",waitSeconds:300,text:documentConfirmation("sld")});
  });
  it("does not reset a deadline or enqueue a duplicate when pressed twice",async()=>{
-  const {db,row}=database();await documentBotAction(db,{...input,action:"receive"},0);expect((await documentBotAction(db,{...input,action:"receive",inboundId:"inbound-2"},60000)).kind).toBe("already");expect(row.send_after).toBe("1970-01-01T00:05:00.000Z");
+  const {db,row}=database();await documentBotAction(db,{...input,action:"receive"},0);expect((await documentBotAction(db,{...input,action:"receive",inboundId:"inbound-2"},60000)).kind).toBe("already");expect(row['send_after']).toBe("1970-01-01T00:05:00.000Z");
  });
  it("never discloses the file to another recipient",async()=>{
   const {db,sign}=database({recipient:"+967785111222"});await expect(documentBotAction(db,{...input,phone:"785333444",action:"receive"},0)).rejects.toThrow("مستلم آخر");expect(sign).not.toHaveBeenCalled();
@@ -31,9 +31,9 @@ describe("customer/bot document delivery",()=>{
  it("allows no file before 300 seconds and no second send after claiming",async()=>{
   const {db,row,sign}=database({recipient:"+967785111222",inbound_id:input.inboundId,status:"queued",send_after:documentDue(0)});
   expect((await documentBotAction(db,{...input,action:"ready"},299999)).kind).toBe("waiting");expect(sign).not.toHaveBeenCalled();
-  expect((await documentBotAction(db,{...input,action:"ready"},300000)).kind).toBe("document");expect(row.status).toBe("sending");
+  expect((await documentBotAction(db,{...input,action:"ready"},300000)).kind).toBe("document");expect(row['status']).toBe("sending");
   expect((await documentBotAction(db,{...input,action:"ready"},400000)).kind).toBe("already");expect(sign).toHaveBeenCalledTimes(1);
-  await documentBotAction(db,{...input,action:"accepted",providerId:"wamid-test"},400000);expect(row.status).toBe("accepted");
+  await documentBotAction(db,{...input,action:"accepted",providerId:"wamid-test"},400000);expect(row['status']).toBe("accepted");
  });
  it("does not send an unready PDF even after the deadline",()=>expect(documentGate({status:"queued",ready:false,send_after:documentDue(0)},400000)).toBe("waiting"));
  it("returns only the requested SLD PDF, not a merged study bundle",async()=>{
