@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { documentSnapshotSchema, documentFilename, documentConfirmation, documentDue, documentGate, documentLink, type DocumentSnapshot, type DocumentKind } from "./customer-documents";
+import { documentSnapshotSchema, documentFilename, documentConfirmation, documentDue, documentWaitSeconds, documentGate, documentLink, type DocumentSnapshot, type DocumentKind } from "./customer-documents";
 import { normalizeYemeniPhone } from "./study-sms";
 type Db = (typeof import("./db.server"))["supabaseAdmin"];
 const BUCKET = "customer-documents";
@@ -41,10 +41,10 @@ export async function finishDocument(db: Db, code: string) {
   const r = await db.from("customer_document_requests").update({ ready: true,error:null }).eq("code",code).in("status",["prepared","queued"]);
   if (r.error) throw r.error;
 }
-async function catalogBytes(snapshot: DocumentSnapshot) {
-  const { remoteList } = await import("./catalog-remote.server");
+export async function catalogBytes(snapshot: DocumentSnapshot) {
+  const { productDocumentLibrary } = await import("./product-document-source.server");
   const { selectProductDocuments } = await import("./product-documents");
-  const docs = selectProductDocuments(snapshot.lines,(await remoteList()).catalogs);
+  const docs = selectProductDocuments(snapshot.lines,await productDocumentLibrary(snapshot.lines));
   const { PDFDocument } = await import("pdf-lib");
   const out = await PDFDocument.create();
   let total = 0;
@@ -93,11 +93,11 @@ export async function documentBotAction(db: Db, input: { code: string; phone: st
   if (row.recipient && row.recipient !== phone) throw new Error("هذا الطلب مرتبط بمستلم آخر");
   if (input.action === "receive") {
     if (row.status !== "prepared") return { kind: "already", text: row.status === "failed" ? "تعذر تجهيز الطلب السابق؛ يرجى التواصل مع الفريق." : "طلب هذا الملف مسجل بالفعل؛ لن نكرر إرساله." };
-    const claimed = await db.from("customer_document_requests").update({ recipient: phone, inbound_id: input.inboundId, send_after: documentDue(now), status: "queued" }).eq("code",row.code).eq("status","prepared").select("*");
+    const claimed = await db.from("customer_document_requests").update({ recipient: phone, inbound_id: input.inboundId, send_after: documentDue(now,kind), status: "queued" }).eq("code",row.code).eq("status","prepared").select("*");
     if (claimed.error) throw claimed.error;
     if (!claimed.data.length) return { kind: "already",text:"طلب الملف مسجل بالفعل." };
     row = claimed.data[0]!;
-    return { kind: "queued",code:row.code,text:documentConfirmation(kind),waitSeconds:300,sendAfter:row.send_after };
+    return { kind: "queued",code:row.code,text:documentConfirmation(kind),waitSeconds:documentWaitSeconds(kind),sendAfter:row.send_after };
   }
   if (row.recipient !== phone || row.inbound_id !== input.inboundId) throw new Error("طلب غير صالح");
   if (input.action === "accepted") {

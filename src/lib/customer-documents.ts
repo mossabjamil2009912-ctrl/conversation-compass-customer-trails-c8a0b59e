@@ -6,12 +6,13 @@ export const DOCUMENT_LABELS: Record<DocumentKind, string> = {
   quote: "عرض السعر", catalogs: "كتالوجات المنتجات", pvsyst: "دراسة الأداء السنوي",
   sld: "مخطط SLD", feas: "دراسة الجدوى الاقتصادية",
 };
+export const documentWaitSeconds = (kind: DocumentKind) => kind === "quote" || kind === "catalogs" ? 0 : 300;
 export const documentConfirmation = (kind: DocumentKind) =>
-  `تم استلام طلب ${DOCUMENT_LABELS[kind]} الخاص بمنظومتك. سنرسل ملف PDF على واتساب بعد خمس دقائق.`;
+  `تم استلام طلب ${DOCUMENT_LABELS[kind]} الخاص بمنظومتك. ${documentWaitSeconds(kind) ? "سنرسل ملف PDF على واتساب بعد خمس دقائق." : "سنرسل ملف PDF على واتساب فور تجهيزه."}`;
 export const documentLink = (code: string) =>
   `https://wa.me/967785588400?text=${encodeURIComponent(`أرجو إرسال ملف منظومتي للرمز: ${code}`)}`;
 export const documentFilename = (kind: DocumentKind) => `${DOCUMENT_LABELS[kind]}.pdf`;
-export const documentDue = (now: number) => new Date(now + 300_000).toISOString();
+export const documentDue = (now: number, kind: DocumentKind = "sld") => new Date(now + documentWaitSeconds(kind) * 1000).toISOString();
 export function documentGate(row: { status: string; ready: boolean; send_after: string | null }, now: number) {
   if (row.status !== "queued") return "already";
   if (!row.ready || !row.send_after || now < Date.parse(row.send_after)) return "waiting";
