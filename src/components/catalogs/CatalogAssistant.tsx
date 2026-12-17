@@ -232,7 +232,7 @@ export function CatalogAssistant({
     if (file.url) setViewing({ title: file.title, url: file.url, media_type: file.media_type });
   }
 
-  async function deliverDocument(token: string, kind: DocumentKind) {
+  async function deliverDocument(token: string, kind: DocumentKind, quoteNumber?: string) {
     const cached = documents[token]?.[kind];
     if (cached) { if (cached.file) openFile(cached.file); return; }
     try {
@@ -251,7 +251,7 @@ export function CatalogAssistant({
         if (upload.error) throw new Error("تعذر رفع الملف؛ أعد المحاولة دون تغيير عرض السعر.");
         await finishMutation.mutateAsync({ data: { token, code: prep.code } });
       }
-      const quoteNo = msgs.find((m) => m.quote?.token === token)?.quote?.quoteNo ?? token;
+      const quoteNo = quoteNumber ?? msgs.find((m) => m.quote?.token === token)?.quote?.quoteNo ?? token;
       const slot = assistantDelivery(customer, kind) === "whatsapp"
         ? { whatsapp: assistantRequestLink(kind, quoteNo, prep.code), notice: assistantRequestNotice(kind) }
         : { file: { title: DOCUMENT_LABELS[kind], url: (await downloadMutation.mutateAsync({ data: { token, code: prep.code } })).url, media_type: "pdf" } };
@@ -345,7 +345,7 @@ export function CatalogAssistant({
 
             },
           ]);
-          if (r.result.step.terminal && documentKind && documentKind !== "study-choice") await deliverDocument(r.token, documentKind);
+          if (r.result.step.terminal && documentKind && documentKind !== "study-choice") await deliverDocument(r.token, documentKind, r.quoteNo ?? undefined);
           return;
         }
       }
@@ -437,10 +437,10 @@ export function CatalogAssistant({
     }
   }
 
+  if (!active) return null;
   if (!open) {
     if (launcher) return <>{launcher(() => setOpen(true))}</>;
-    if (!active) return null;
-  return (
+    return (
       <button
         onClick={() => setOpen(true)}
         aria-label="المساعد الذكي"
