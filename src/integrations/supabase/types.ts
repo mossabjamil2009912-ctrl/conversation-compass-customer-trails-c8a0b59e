@@ -1613,6 +1613,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      finish_assistant_quote: {
+        Args: { quote_lines: Json; quote_notes: string; session_key: string }
+        Returns: string
+      }
       patch_noc_presentation: { Args: { patch: Json }; Returns: undefined }
       reserve_telemetry_poll: {
         Args: Record<PropertyKey, never>
