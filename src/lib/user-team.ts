@@ -19,11 +19,10 @@ export function normName(raw: string): string {
 
 export type TeamMember = { id: string; name: string; phone: string; active: boolean };
 
-export function matchMember(members: TeamMember[], name: string, phone: string): TeamMember | null {
-  const p = normPhone(phone),
-    n = normName(name);
-  if (!p || !n) return null;
+export function matchMember(members: TeamMember[], phone: string): TeamMember | null {
+  const p = normPhone(phone);
+  if (!p) return null;
   return (
-    members.find((m) => m.active && normPhone(m.phone) === p && normName(m.name) === n) ?? null
+    members.find((m) => m.active && normPhone(m.phone) === p) ?? null
   );
 }

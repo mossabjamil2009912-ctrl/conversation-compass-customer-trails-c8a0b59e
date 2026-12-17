@@ -1,20 +1,18 @@
 const KEY = "actes_user_ident";
-export type UserIdentity = { name: string; phone: string };
+export type UserIdentity = { name?: string; phone: string };
 
 // Client effects/events only. Stored identity is never authorization.
 export function rememberedUser(): UserIdentity | null {
   try {
     const value: unknown = JSON.parse(localStorage.getItem(KEY) ?? "null");
-    if (!value || typeof value !== "object" || !("name" in value) || !("phone" in value))
+    if (!value || typeof value !== "object" || !("phone" in value))
       return null;
     if (
-      typeof value.name !== "string" ||
       typeof value.phone !== "string" ||
-      value.name.trim().length < 2 ||
       !value.phone.trim()
     )
       return null;
-    return { name: value.name, phone: value.phone };
+    return { phone: value.phone, ...("name" in value && typeof value.name === "string" ? { name: value.name } : {}) };
   } catch {
     return null;
   }

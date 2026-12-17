@@ -14,14 +14,14 @@ export const loginAccess = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const { passwordMatches, quoteSession } = await import("./quote-access.server");
-    // User mode: name + phone must match an active «فريق المستخدم» member; admin stays password-protected.
+    // User mode: phone must match an active «فريق المستخدم» member; admin stays password-protected.
     let teamId: string | undefined;
     if (data.mode === "admin") {
       if (!passwordMatches(data.password, process.env["DASHBOARD_PASSWORD"]))
         throw new Error("كلمة المرور غير صحيحة");
     } else {
       const { findTeamMember } = await import("./user-team.server");
-      const m = await findTeamMember(data.name ?? "", data.phone ?? "");
+      const m = await findTeamMember(data.phone ?? "");
       if (!m) throw new Error("NOT_ALLOWED");
       teamId = m.id;
     }

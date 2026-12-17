@@ -55,3 +55,8 @@ describe("returning user entry", () => {
     expect(login).not.toHaveBeenCalled();
   });
 });
+
+it("remembers a phone-only identity", () => {
+  rememberUser({ phone: "770000001" });
+  expect(rememberedUser()).toEqual({ phone: "770000001" });
+});

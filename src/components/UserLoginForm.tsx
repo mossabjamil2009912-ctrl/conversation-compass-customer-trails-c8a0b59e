@@ -5,11 +5,10 @@ import { loginAccess } from "@/lib/quote-access.functions";
 
 import { enterRememberedUser, rememberedUser, rememberUser } from "@/lib/remembered-user";
 
-// Name + phone sign-in for the user path; the server checks the «فريق المستخدم» list.
+// Phone-only sign-in for the user path; the server checks the «فريق المستخدم» list.
 export function UserLoginForm({ onOk }: { onOk: () => void }) {
   const login = useServerFn(loginAccess);
-  const [name, setName] = useState(""),
-    [phone, setPhone] = useState("");
+  const [phone, setPhone] = useState("");
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(true);
   const onOkRef = useRef(onOk);
@@ -33,7 +32,6 @@ export function UserLoginForm({ onOk }: { onOk: () => void }) {
         if (!active) return;
         const saved = rememberedUser();
         if (saved) {
-          setName(saved.name);
           setPhone(saved.phone);
         }
         setError("تعذر الدخول؛ تحقق من الاتصال");
@@ -57,8 +55,8 @@ export function UserLoginForm({ onOk }: { onOk: () => void }) {
         setBusy(true);
         setError("");
         try {
-          await login({ data: { mode: "user", password: "", name, phone } });
-          rememberUser({ name, phone });
+          await login({ data: { mode: "user", password: "", phone } });
+          rememberUser({ phone });
           onOk();
         } catch (x) {
           setError(
@@ -72,18 +70,9 @@ export function UserLoginForm({ onOk }: { onOk: () => void }) {
       }}
     >
       <label className="block text-sm font-semibold">
-        الاسم
-        <input
-          autoFocus
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          autoComplete="name"
-          className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3 font-normal outline-none focus:ring-2 focus:ring-ring"
-        />
-      </label>
-      <label className="block text-sm font-semibold">
         رقم الجوال
         <input
+          autoFocus
           dir="ltr"
           inputMode="tel"
           value={phone}
@@ -100,7 +89,7 @@ export function UserLoginForm({ onOk }: { onOk: () => void }) {
       <Button
         type="submit"
         className="w-full"
-        disabled={busy || name.trim().length < 2 || !phone.trim()}
+        disabled={busy || !phone.trim()}
       >
         {busy ? "جاري الدخول..." : "دخول"}
       </Button>
