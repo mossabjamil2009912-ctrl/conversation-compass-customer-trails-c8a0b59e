@@ -4,6 +4,15 @@ import { randomUUID } from "node:crypto";
 const [input,output]=process.argv.slice(2);
 if (!input || !output || !output.startsWith('/tmp/')) throw new Error('Supply source and /tmp output');
 const w=JSON.parse(readFileSync(input,'utf8'));
+// Keep portable workflow source free of credential values and historical pin data.
+delete w.staticData; delete w.pinData;
+for (const n of w.nodes) {
+  if (n.type === 'n8n-nodes-base.code') {
+    n.parameters.jsCode = String(n.parameters.jsCode || '')
+      .replace(/(['"])(?:eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+|__REDACTED_JWT__|__ACTES_BOT_SECRET__)\1/g, "String($env.ACTES_BOT_INGEST_SECRET || '')");
+  }
+}
+
 const state=w.nodes.find(n=>n.name==='State Machine');
 const api=w.nodes.find(n=>n.name==='Customer Step API');
 const send=w.nodes.find(n=>n.name==='Send Reply');
