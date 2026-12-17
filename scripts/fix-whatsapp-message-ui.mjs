@@ -36,6 +36,15 @@ export function fixWhatsappMessageUi(w) {
   code = code.replace(/var WELCOME_IMAGE_URL = [^;]+;/,`var WELCOME_IMAGE_URL = ${JSON.stringify(image)};`)
     .replace('var OTHER_MESSAGES_IMAGE_URL = ACTES_HDR;',`var OTHER_MESSAGES_IMAGE_URL = ${JSON.stringify(image)};`)
     .replace(/var (MENU_IMAGE_URL|PVSTUDY_IMAGE_URL|SLD_IMAGE_URL|QUOTE_NEXT_IMAGE_URL) = ACTES_HDR;/g,'var $1 = OTHER_MESSAGES_IMAGE_URL;');
+  if (!code.includes('// ACTES_FINAL_CUSTOMER_IDENTITY')) {
+    const a = code.indexOf('// ACTES_SHARED_CUSTOMER_FLOW:');
+    const b = code.indexOf('// END ACTES_SHARED_CUSTOMER_FLOW', a);
+    let shared = code.slice(a, b);
+    const old = '  return [\n    {\n      json: Object.assign({}, session, {';
+    if (!shared.includes(old)) throw new Error('Missing shared result return');
+    shared = shared.replace(old, `  // ACTES_FINAL_CUSTOMER_IDENTITY\n  __cqUi = customerMessageUi(__cqResult, __cqPayload, ${JSON.stringify(image)}, phone);\n  __cqPayload = __cqUi.payload;\n`+old);
+    code = code.slice(0,a)+shared+code.slice(b);
+  }
   state.parameters.jsCode = code;
   const old = "const reusable_document_choice = /^cq:result:(quote|catalogs|pvsyst|sld|feas)$/.test(text);";
   if (!parse.parameters.jsCode.includes('ACTES_REUSABLE_EXTRAS_MENU')) {
