@@ -1,6 +1,7 @@
 // Prepare a portable workflow only. Never mutate or activate the live n8n workflow.
 import { readFileSync, writeFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
+import { fixDocumentMenu } from './fix-document-menu.mjs';
 const [input,output]=process.argv.slice(2);
 if (!input || !output || !output.startsWith('/tmp/')) throw new Error('Supply source and /tmp output');
 const w=JSON.parse(readFileSync(input,'utf8'));
@@ -84,6 +85,7 @@ branch('Document Ready?',['Document Send PDF'],['Document Still Waiting?']);bran
 chain('Document Retry Count','Document Retry Allowed?');branch('Document Retry Allowed?',['Document Readiness Wait'],['Document Failed']);chain('Document Readiness Wait','Document Ready');
 chain('Document Send PDF','Document Send Accepted?');branch('Document Send Accepted?',['Document Accepted'],['Document Failed']);chain('Document Failed','Document Failure Notice');
 // Keep ambiguous sends 'sending': report the failure without automatically re-sending the PDF.
+fixDocumentMenu(w);
 const names=new Set(w.nodes.map(n=>n.name));
 for(const [from,c] of Object.entries(w.connections)){if(!names.has(from))throw new Error('Missing '+from);for(const output of c.main||[])for(const e of output)if(!names.has(e.node))throw new Error('Missing '+e.node)}
 for(const n of w.nodes){if(n.type==='n8n-nodes-base.code')new (Object.getPrototypeOf(async function(){}).constructor)(n.parameters.jsCode);}
