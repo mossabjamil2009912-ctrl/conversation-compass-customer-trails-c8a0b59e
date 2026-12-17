@@ -35,3 +35,18 @@ describe("typo tolerant catalog requests", () => {
   });
   it("does not guess an unrelated unknown brand", () => expect(brandOf("كتالوج المجهولة16")).toBeNull());
 });
+ describe("assistant document ownership", () => {
+  it("refuses another conversation's document even with a valid code", async () => {
+    const { ownedAssistantDocument } = await import("@/lib/assistant-documents.server");
+    const db = { from: (table: string) => {
+      const query = { select: () => query, eq: () => query, single: async () => ({ error: null, data: table === "assistant_quote_sessions" ? { quote_id: "quote-a", state: {} } : { quote_id: "quote-b" } }) };
+      return query;
+    } };
+    await expect(ownedAssistantDocument(db as unknown as Parameters<typeof ownedAssistantDocument>[0], "token", "code")).rejects.toThrow("لا يخص");
+  });
+  it("asks for a completed quote when no system exists", async () => {
+    const { assistantDocumentQuote } = await import("@/lib/assistant-documents.server");
+    const query = { select: () => query, eq: () => query, single: async () => ({ error: null, data: { quote_id: null } }) };
+    await expect(assistantDocumentQuote({ from: () => query } as unknown as Parameters<typeof assistantDocumentQuote>[0], "token")).rejects.toThrow("أكمل عرض السعر");
+  });
+ });
