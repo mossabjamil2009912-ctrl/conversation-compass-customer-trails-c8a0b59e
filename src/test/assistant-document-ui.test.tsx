@@ -22,47 +22,47 @@ function mount(customer: boolean) {
   return render(<QueryClientProvider client={client}><CatalogAssistant customer={customer} /></QueryClientProvider>);
 }
 async function quote() {
-  fireEvent.click(screen.getByRole("button", { name: "المساعد الذكي", exact: true }));
+  fireEvent.click(screen.getByRole("button", { name: "المساعد الذكي" }));
   fireEvent.change(screen.getByPlaceholderText("اكتب سؤالك…"), { target: { value: "أريد منظومة" } });
-  fireEvent.click(screen.getByRole("button", { name: "إرسال", exact: true }));
-  await screen.findByRole("button", { name: "عرض السعر", exact: true });
+  fireEvent.click(screen.getByRole("button", { name: "إرسال" }));
+  await screen.findByRole("button", { name: "عرض السعر" });
 }
 it("does not show the quote until clicked and replaces its button with one file", async () => {
   mount(true); await quote();
-  expect(screen.queryByRole("button", { name: "فتح", exact: true })).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "عرض السعر", exact: true }));
+  expect(screen.queryByRole("button", { name: "فتح" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "عرض السعر" }));
   const slot = screen.getByTestId("assistant-document-quote");
-  await within(slot).findByRole("button", { name: "فتح", exact: true });
-  expect(screen.queryByRole("button", { name: "عرض السعر", exact: true })).toBeNull();
-  expect(screen.getAllByRole("button", { name: "فتح", exact: true })).toHaveLength(1);
-  fireEvent.click(screen.getByRole("button", { name: "كتالوجات المنتجات", exact: true }));
-  await within(screen.getByTestId("assistant-document-catalogs")).findByRole("button", { name: "فتح", exact: true });
-  expect(screen.queryByRole("button", { name: "كتالوجات المنتجات", exact: true })).toBeNull();
+  await within(slot).findByRole("button", { name: "فتح" });
+  expect(screen.queryByRole("button", { name: "عرض السعر" })).toBeNull();
+  expect(screen.getAllByRole("button", { name: "فتح" })).toHaveLength(1);
+  fireEvent.click(screen.getByRole("button", { name: "كتالوجات المنتجات" }));
+  await within(screen.getByTestId("assistant-document-catalogs")).findByRole("button", { name: "فتح" });
+  expect(screen.queryByRole("button", { name: "كتالوجات المنتجات" })).toBeNull();
 });
 it("customer studies show the confirmation link without exposing a downloadable file", async () => {
   mount(true); await quote();
-  fireEvent.click(screen.getByRole("button", { name: "دراسة الأداء السنوي", exact: true }));
-  const link = await screen.findByRole("link", { name: "إشعار وتأكيد الطلب عبر واتساب", exact: true });
+  fireEvent.click(screen.getByRole("button", { name: "دراسة الأداء السنوي" }));
+  const link = await screen.findByRole("link", { name: "إشعار وتأكيد الطلب عبر واتساب" });
   expect(new URL(link.getAttribute("href")!).searchParams.get("text")).toContain("ACTES-Q-123");
   expect(fake.download).not.toHaveBeenCalled();
-  expect(screen.queryByRole("button", { name: "فتح", exact: true })).toBeNull();
+  expect(screen.queryByRole("button", { name: "فتح" })).toBeNull();
 });
 it("outside the customer path studies open as files instead of WhatsApp links", async () => {
   mount(false); await quote();
-  fireEvent.click(screen.getByRole("button", { name: "مخطط SLD", exact: true }));
+  fireEvent.click(screen.getByRole("button", { name: "مخطط SLD" }));
   const slot = screen.getByTestId("assistant-document-sld");
-  fireEvent.click(await within(slot).findByRole("button", { name: "فتح", exact: true }));
+  fireEvent.click(await within(slot).findByRole("button", { name: "فتح" }));
   expect(screen.getByText("معاينة PDF")).toBeVisible();
-  expect(screen.queryByRole("link", { name: "إشعار وتأكيد الطلب عبر واتساب", exact: true })).toBeNull();
+  expect(screen.queryByRole("link", { name: "إشعار وتأكيد الطلب عبر واتساب" })).toBeNull();
 });
 it("preserves independent histories when switching active assistant contexts", async () => {
   const client = new QueryClient();
   const ui = (customerActive: boolean) => <QueryClientProvider client={client}><CatalogAssistant customer active={customerActive} /><CatalogAssistant active={!customerActive} /></QueryClientProvider>;
   const view = render(ui(false)); await quote();
   view.rerender(ui(true));
-  fireEvent.click(screen.getByRole("button", { name: "المساعد الذكي", exact: true }));
-  expect(screen.queryByRole("button", { name: "عرض السعر", exact: true })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "المساعد الذكي" }));
+  expect(screen.queryByRole("button", { name: "عرض السعر" })).toBeNull();
   view.rerender(ui(false));
-  fireEvent.click(screen.getByRole("button", { name: "المساعد الذكي", exact: true }));
-  expect(screen.getByRole("button", { name: "عرض السعر", exact: true })).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "المساعد الذكي" }));
+  expect(screen.getByRole("button", { name: "عرض السعر" })).toBeVisible();
 });
