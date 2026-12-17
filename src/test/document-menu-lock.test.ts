@@ -30,6 +30,14 @@ describe('reusable WhatsApp document menu',()=>{
     expect(await parse('cq:result:catalogs','same-inbound')).toHaveLength(1);
     expect(await parse('cq:result:catalogs','same-inbound')).toEqual([]);
   });
+  it('accepts repeated extras toggles from the same menu but still deduplicates webhooks',async()=>{
+    const {parse}=parser();
+    for (const [i,choice] of ['lp','grid','lp','mount'].entries()) {
+      expect(await parse('cq:extras:'+choice,'extra-'+i)).toHaveLength(1);
+    }
+    expect(await parse('cq:extras:mount','extra-3')).toEqual([]);
+    expect(await parse('cq:extras:continue','continue')).toEqual([]);
+  });
   it('retains single-choice locks for sizing and purchase choices',async()=>{
     const {parse}=parser();
     expect(await parse('cq:night:50','night')).toEqual([]);

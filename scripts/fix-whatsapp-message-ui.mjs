@@ -1,0 +1,56 @@
+import { readFileSync } from 'node:fs';
+const image = 'https://conversation-compass-customer-trails.lovable.app' + JSON.parse(readFileSync('src/assets/actes-welcome.jpg.asset.json','utf8')).url;
+// Only transport presentation changes here; the shared engine still owns all choices and quantities.
+export function customerMessageUi(result, payload, imageUrl, phone) {
+  const step = result.step;
+  if (step.id === 'extras' && step.multi && !step.fields?.length) {
+    const names = {lp:'مانعات الصواعق',grid:'لوحة المولد أو الشبكة',mount:'قواعد الألواح',continue:'متابعة لعرض السعر'};
+    const rows = step.options.map(o => ({id:'cq:extras:'+o.id,title:(result.draft?.[o.id] ? '✓ ' : '')+(names[o.id] || o.label).slice(0,22),description:[o.label,o.description].filter(Boolean).join(' — ').slice(0,72)}));
+    rows.push({id:'back_step',title:'→ رجوع'});
+    if (rows.length > 10) throw new Error('Too many extras');
+    payload = {messaging_product:'whatsapp',recipient_type:'individual',to:phone,type:'interactive',interactive:{type:'list',body:{text:[result.error,step.title,'اختر بنداً لتحديده أو إلغائه. أعد فتح القائمة لاختيار بند آخر، ثم اضغط متابعة.'].filter(Boolean).join('\n\n').slice(0,1024)},action:{button:'اختر البنود',sections:[{title:'بنود إضافية',rows}]}}};
+  }
+  if (payload.type === 'interactive' && payload.interactive?.type === 'button') payload.interactive.header = {type:'image',image:{link:imageUrl}};
+  if (payload.type === 'text' && payload.text?.body?.length <= 1024) payload = {messaging_product:'whatsapp',recipient_type:'individual',to:phone,type:'image',image:{link:imageUrl,caption:payload.text.body}};
+  const pre = payload.type === 'interactive' && payload.interactive?.type === 'list' ? {messaging_product:'whatsapp',recipient_type:'individual',to:phone,type:'image',image:{link:imageUrl}} : null;
+  return {payload,pre};
+}
+export function fixWhatsappMessageUi(w) {
+  const state = w.nodes.find(n => n.name === 'State Machine');
+  const parse = w.nodes.find(n => n.name === 'Parse Message');
+  if (!state || !parse) throw new Error('Missing bot nodes');
+  let code = state.parameters.jsCode;
+  const mark = '// ACTES_CUSTOMER_MESSAGE_UI';
+  if (!code.includes(mark)) {
+    code = mark+'\n'+customerMessageUi.toString()+'\n'+code;
+    const old = 'var __cqPayload = __cqResult.wa_payload;';
+    if (!code.includes(old)) throw new Error('Missing shared payload');
+    code = code.replace(old, `var __cqUi = customerMessageUi(__cqResult, __cqResult.wa_payload, ${JSON.stringify(image)}, phone);\n  var __cqPayload = __cqUi.payload;`);
+    // This early-return branch bypasses the legacy identity handler.
+    const a = code.indexOf('// ACTES_SHARED_CUSTOMER_FLOW:');
+    const b = code.indexOf('// END ACTES_SHARED_CUSTOMER_FLOW',a);
+    let shared = code.slice(a,b);
+    shared = shared.replace('has_pre_text: false,\n        has_extra: false,','pre_payload: __cqUi.pre,\n        has_pre_text: !!__cqUi.pre,\n        has_extra: false,');
+    code = code.slice(0,a)+shared+code.slice(b);
+  }
+  code = code.replace(/var WELCOME_IMAGE_URL = [^;]+;/,`var WELCOME_IMAGE_URL = ${JSON.stringify(image)};`)
+    .replace('var OTHER_MESSAGES_IMAGE_URL = ACTES_HDR;',`var OTHER_MESSAGES_IMAGE_URL = ${JSON.stringify(image)};`)
+    .replace(/var (MENU_IMAGE_URL|PVSTUDY_IMAGE_URL|SLD_IMAGE_URL|QUOTE_NEXT_IMAGE_URL) = ACTES_HDR;/g,'var $1 = OTHER_MESSAGES_IMAGE_URL;');
+  if (!code.includes('// ACTES_FINAL_CUSTOMER_IDENTITY')) {
+    const a = code.indexOf('// ACTES_SHARED_CUSTOMER_FLOW:');
+    const b = code.indexOf('// END ACTES_SHARED_CUSTOMER_FLOW', a);
+    let shared = code.slice(a, b);
+    const old = '  return [\n    {\n      json: Object.assign({}, session, {';
+    if (!shared.includes(old)) throw new Error('Missing shared result return');
+    shared = shared.replace(old, `  // ACTES_FINAL_CUSTOMER_IDENTITY\n  __cqUi = customerMessageUi(__cqResult, __cqPayload, ${JSON.stringify(image)}, phone);\n  __cqPayload = __cqUi.payload;\n`+old);
+    code = code.slice(0,a)+shared+code.slice(b);
+  }
+  state.parameters.jsCode = code;
+  const old = "const reusable_document_choice = /^cq:result:(quote|catalogs|pvsyst|sld|feas)$/.test(text);";
+  if (!parse.parameters.jsCode.includes('ACTES_REUSABLE_EXTRAS_MENU')) {
+    if (!parse.parameters.jsCode.includes(old)) throw new Error('Missing reusable lock');
+    parse.parameters.jsCode = parse.parameters.jsCode.replace(old,old+"\n// ACTES_REUSABLE_EXTRAS_MENU\nconst reusable_extras_choice = /^cq:extras:(lp|grid|mount)$/.test(text) || /^ext_(gnd|lp|mount)$/.test(text);")
+      .replace('if (btn_context_id && !reusable_document_choice)', 'if (btn_context_id && !reusable_document_choice && !reusable_extras_choice)');
+  }
+  return w;
+}
