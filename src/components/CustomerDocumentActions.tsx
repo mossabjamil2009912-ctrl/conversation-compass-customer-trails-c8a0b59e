@@ -10,9 +10,10 @@ export function CustomerDocumentActions({ pw,hasSpec,ensureQuote,name,daily,load
 }) {
   const prepare=useServerFn(prepareCustomerDocument),finish=useServerFn(finishCustomerDocument),download=useServerFn(downloadCustomerDocument);
   const [open,setOpen]=useState<DocumentKind|null>(null);
+  const [customerName,setCustomerName]=useState(name === "Customer" ? "" : name);
   const request=useMutation({mutationFn:async (kind:DocumentKind) => {
     if (!ensureQuote) throw new Error("احفظ عرض السعر أولاً");
-    const quoteId=await ensureQuote(name || "عميل ACTES");
+    const quoteId=await ensureQuote(customerName.trim());
     const result=await prepare({data:{pw,quoteId,kind,daily,loads}});
     if (!result.ready) {
       let bytes:Uint8Array;
@@ -33,9 +34,13 @@ export function CustomerDocumentActions({ pw,hasSpec,ensureQuote,name,daily,load
   const close=() => {if (!request.isPending) {setOpen(null);request.reset();}};
   useBackLayer(open!==null,close);
   return <>
-    {DOCUMENT_KINDS.filter((kind)=>hasSpec || ["quote","catalogs"].includes(kind)).map((kind)=><button key={kind} type="button" className="rounded-xl border px-3 py-3 text-sm font-bold" onClick={()=>{request.reset();setOpen(kind);request.mutate(kind);}}>{DOCUMENT_LABELS[kind]}</button>)}
+    {DOCUMENT_KINDS.filter((kind)=>hasSpec || ["quote","catalogs"].includes(kind)).map((kind)=><button key={kind} type="button" className="rounded-xl border px-3 py-3 text-sm font-bold" onClick={()=>{request.reset();setOpen(kind);if(customerName.trim().length >= 2) request.mutate(kind);}}>{DOCUMENT_LABELS[kind]}</button>)}
     {open && <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4"><section role="dialog" aria-label={DOCUMENT_LABELS[open]} dir="rtl" className="flex w-full max-w-md flex-col gap-4 rounded-xl bg-card p-5 text-center shadow-xl">
       <h2 className="text-base font-bold">{DOCUMENT_LABELS[open]}</h2>
+      {!request.isPending && !request.data && !request.error && <form className="flex flex-col gap-3" onSubmit={(e)=>{e.preventDefault();if(customerName.trim().length >= 2) request.mutate(open);}}>
+        <label className="text-sm">اسم العميل<input aria-label="اسم العميل" autoFocus required minLength={2} maxLength={120} value={customerName} onChange={(e)=>setCustomerName(e.target.value)} className="mt-2 h-12 w-full rounded-xl border bg-background px-3 text-center" /></label>
+        <button type="submit" className="rounded-xl bg-primary px-3 py-3 text-sm font-bold text-primary-foreground">تجهيز الملف</button>
+      </form>}
       {request.isPending && <p role="status">جارٍ تجهيز الملف من عرض السعر الخاص بك…</p>}
       {request.error && <p role="alert" className="text-sm text-destructive">{request.error instanceof Error?request.error.message:"تعذر تجهيز الملف؛ حاول مجدداً"}</p>}
       {request.data && <>
