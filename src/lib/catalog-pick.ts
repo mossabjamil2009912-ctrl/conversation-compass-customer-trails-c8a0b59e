@@ -11,7 +11,7 @@ export type PickCat = {
 const BRANDS: [RegExp, string][] = [
   [/سول[يى]?[سز]|solis/i, "solis"],
   [/دا[يى]|ديي|deye/i, "deye"],
-  [/بايلونتك|بيلونتك|بايلون|بيلون|بلونتك|pylon ?tech/i, "pylontech"],
+  [/بايلونتك|بيلونتك|بايلنتك|بيلنتك|بايلون|بيلون|بلونتك|pylon\s*tech/i, "pylontech"],
   [/سانتك|سنتك|صنتك|صن تك|suntech/i, "suntech"],
   [/هايث[يى]وم|ه[يى]ث[يى]وم|hithium/i, "hithium"],
   [/ل[يى]و? ?باور|لاي ?باور|lipower|li ?power/i, "lipower"],
@@ -23,14 +23,40 @@ const digits = (s: string) =>
     .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
     .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
 
-export const brandOf = (s: string) => BRANDS.find(([r]) => r.test(s))?.[1] ?? null;
+export function brandOf(s: string): string | null {
+  const t = normalizeProductText(s);
+  const direct = BRANDS.find(([r]) => r.test(t))?.[1];
+  if (direct) return direct;
+  // A unique one-character typo in a long brand name is safe to resolve; short names are not.
+  const aliases: [string, string][] = [["بايلونتك", "pylontech"], ["بايلنتك", "pylontech"], ["pylontech", "pylontech"], ["suntech", "suntech"], ["hithium", "hithium"], ["lipower", "lipower"]];
+  const found = new Set<string>();
+  for (const word of t.match(/[a-z\u0621-\u064A]+/g) ?? []) {
+    if (word.length < 6) continue;
+    for (const [alias, brand] of aliases) {
+      if (Math.abs(alias.length - word.length) > 1) continue;
+      const distance = Array.from({ length: word.length + 1 }, (_, i) => i);
+      for (let j = 1; j <= alias.length; j++) {
+        let previous = distance[0]!;
+        distance[0] = j;
+        for (let i = 1; i <= word.length; i++) {
+          const old = distance[i]!;
+          distance[i] = Math.min(distance[i - 1]! + 1, old + 1, previous + (word[i - 1] === alias[j - 1] ? 0 : 1));
+          previous = old;
+        }
+      }
+      if (distance[word.length]! <= 1) found.add(brand);
+    }
+  }
+  return found.size === 1 ? [...found][0]! : null;
+}
 
 export const normalizeProductText = (s: string) =>
   digits(s)
     .toLowerCase()
     .replace(/[أإآ]/g, "ا")
     .replace(/ى/g, "ي")
-    .replace(/[\u064B-\u065F]/g, "");
+    .replace(/[\u064B-\u065F\u0640]/g, "")
+    .replace(/([\u0621-\u064A])(?=\d)|(?<=\d)([\u0621-\u064A])/g, "$1$2 ");
 
 export function productRequest(text: string) {
   const t = normalizeProductText(text);
@@ -48,7 +74,7 @@ export function productRequest(text: string) {
 
 export function matchesProductBrand(text: string, brand: string) {
   const known = BRANDS.find(([, b]) => b === brand);
-  return known ? known[0].test(text) : normalizeProductText(text).includes(brand);
+  return known ? known[0].test(normalizeProductText(text)) || brandOf(text) === brand : normalizeProductText(text).includes(brand);
 }
 
 export function documentType(text: string): string {
