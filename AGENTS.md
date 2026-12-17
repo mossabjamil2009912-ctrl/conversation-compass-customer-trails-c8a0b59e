@@ -33,3 +33,5 @@ use the editor.
 
 - Customer and bot documents share quote-derived snapshots and document generators; delivery state lives in Lovable Cloud and n8n owns persistent waits. Why: prevent cross-customer files, duplicate sends and browser-dependent timers.
 - Product-document assembly enriches approved-source metadata with source model profiles and uses verified manufacturer datasheets only for source gaps; never fetch a caller-supplied URL. Why: tolerate naming differences without substituting unsafe products or enabling arbitrary server requests.
+
+- Follow `docs/IMPORT-GUIDE.md` and `docs/SETUP-REQUIREMENTS.json` for destination setup; request connector links and missing secrets through platform cards, never copy source credentials. Why: repository imports cannot transfer workspace access or prove provider readiness.

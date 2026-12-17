@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "secret_values_included": false,
   "automatic_cards_guaranteed": false,
   "user_supplied_secrets": [
@@ -26,7 +26,9 @@
     "ENGINEER_ADDER_CODE",
     "FLOW_PIN",
     "FIREBASE_MESSAGING_API_KEY",
-    "GITHUB_API_KEY"
+    "GITHUB_API_KEY",
+    "DEYE_APP_ID_2",
+    "DEYE_APP_SECRET_2"
   ],
   "connectors": [
     "github",
@@ -67,5 +69,8 @@
     "Never generate session secrets at runtime or store them in app_settings.",
     "Missing provider credentials disable that integration, not the stored records.",
     "Never replace a protected endpoint with an unauthenticated setup endpoint."
+  ],
+  "connector_injected_secrets": [
+    "N8N_API_KEY"
   ]
 }
