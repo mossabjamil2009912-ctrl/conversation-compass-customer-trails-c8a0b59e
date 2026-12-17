@@ -730,6 +730,66 @@ export type Database = {
           },
         ]
       }
+      customer_document_requests: {
+        Row: {
+          code: string
+          created_at: string
+          error: string | null
+          fingerprint: string
+          inbound_id: string | null
+          kind: string
+          provider_id: string | null
+          quote_id: string | null
+          ready: boolean
+          recipient: string | null
+          send_after: string | null
+          snapshot: NonNullable<Json>
+          status: string
+          storage_path: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          error?: string | null
+          fingerprint: string
+          inbound_id?: string | null
+          kind: string
+          provider_id?: string | null
+          quote_id?: string | null
+          ready?: boolean
+          recipient?: string | null
+          send_after?: string | null
+          snapshot: NonNullable<Json>
+          status?: string
+          storage_path: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          error?: string | null
+          fingerprint?: string
+          inbound_id?: string | null
+          kind?: string
+          provider_id?: string | null
+          quote_id?: string | null
+          ready?: boolean
+          recipient?: string | null
+          send_after?: string | null
+          snapshot?: NonNullable<Json>
+          status?: string
+          storage_path?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_document_requests_quote_id_fkey"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "quotes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       customer_push_tokens: {
         Row: {
           created_at: string
