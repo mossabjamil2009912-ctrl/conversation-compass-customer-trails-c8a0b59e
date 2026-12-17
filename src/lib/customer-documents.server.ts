@@ -120,3 +120,11 @@ export async function documentBotAction(db: Db, input: { code: string; phone: st
   if (!claim.data.length) return { kind:"already" };
   return { kind:"document",document:{ link:signed.data.signedUrl,filename:documentFilename(kind),caption:`${documentFilename(kind)} — ACTES` } };
 }
+
+/** Check ownership using the encrypted quote session, never the supplied phone. */
+export async function ownedQuote(pw: string, quoteId: string) {
+  const { requireQuoteAccess } = await import("./quote-access.server");
+  const access = await requireQuoteAccess(pw,process.env["DASHBOARD_PASSWORD"],process.env["QUOTE_SESSION_SECRET"]);
+  if (access.mode === "user" && !(access.session?.data.quoteIds ?? []).includes(quoteId)) throw new Error("غير مصرح بهذا العرض");
+  return access;
+}

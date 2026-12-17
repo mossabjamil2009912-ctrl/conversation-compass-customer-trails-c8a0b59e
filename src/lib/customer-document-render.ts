@@ -31,6 +31,6 @@ export async function renderCustomerDocument(kind: DocumentKind, snapshot: Docum
   const { simulateDay } = await import("./feasibility-day");
   const sim = simulate({ ...spec, dailyKwh: snapshot.daily, loads: snapshot.loads, pitch: 5 }, site);
   const day = simulateDay({ dailyPvKwh: sim.produced / 365, batKwh: spec.batKwh, invKw: spec.kw * spec.invCount, dailyLoadKwh: snapshot.daily, loads: snapshot.loads });
-  const calc = feasibility({ capex: lines.reduce((s,l) => s + l.price * l.qty,0), annualKwh: Math.round(day.dailyClean * 365), dieselPrice: 1.1, batteryCapex: lines.filter((l) => l.category === "batteries").reduce((s,l) => s + l.price*l.qty,0) });
+  const calc = feasibility({ capex: lines.reduce((s,l) => s + l.price * l.qty,0), annualKwh: Math.round(snapshot.daily ? Math.min(sim.produced,snapshot.daily * 365) : sim.produced), dieselPrice: 1.1, batteryCapex: lines.filter((l) => l.category === "batteries").reduce((s,l) => s + l.price*l.qty,0) });
   return { html: feasibilityHtml(calc, { company: snapshot.name, city: "بيانات صنعاء المرجعية — الموقع الفعلي غير محدد", reference: snapshot.quoteNo, kwp: sim.kwp, panels: spec.panels, panelW: spec.panelW, invKw: spec.kw * spec.invCount, invCount: spec.invCount, invName: itemLabel(items.inverter), batKwh: spec.batKwh, batCount: items.battery?.qty, batName: itemLabel(items.battery), day, areaM2: sim.area, gcrPct: sim.gcr }), layout: "pages" as const };
 }

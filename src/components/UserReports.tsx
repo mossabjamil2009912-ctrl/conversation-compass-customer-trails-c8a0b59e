@@ -31,7 +31,7 @@ import { useBackLayer } from "@/lib/use-back-layer";
 import { digits, specFromLines, type ReportLine } from "@/lib/report-spec";
 export { specFromLines } from "@/lib/report-spec";
 export type { ReportLine } from "@/lib/report-spec";
-import { CUSTOMER_STUDIES } from "@/lib/customer-result-actions";
+import { CustomerDocumentActions } from "@/components/CustomerDocumentActions";
 
 type View = {
   title: string;
@@ -444,29 +444,10 @@ export function UserReports({
 
   if (gate) return <>{gate}</>;
   if (customerMode)
-    return (
-      <CustomerStudies
-        hasSpec={!!spec}
-        pw={pw}
-        big={big}
-        phone={smsPhone ?? ""}
-        customer={who}
-        presetName={presetName || customer}
-        ensureQuote={ensureQuote}
-        build={async (kind) => {
-          if (kind === "pvsyst") return pvBytes(15, "s", 5);
-          if (kind === "sld") {
-            const { buildSld } = await import("@/lib/sld-pdf");
-            return buildSld(who, spec!, new Date(), items, {
-              theme: "light",
-              orientation: "portrait",
-            });
-          }
-          const { htmlPagesToPdf } = await import("@/lib/html-pdf");
-          return htmlPagesToPdf(await feasHtml(who, 1.1, 12, 100));
-        }}
-      />
-    );
+    return <>
+      <CustomerDocumentActions pw={pw} hasSpec={!!spec} ensureQuote={ensureQuote} name={presetName || customer} daily={dailyKwh} loads={loads ?? null} />
+      <CustomerPurchaseButton pw={pw} phone={smsPhone ?? ""} presetName={presetName || customer} ensureQuote={ensureQuote} />
+    </>;
   if (!spec) return null;
   return (
     <>
@@ -746,155 +727,10 @@ export function UserReports({
 }
 
 /** Customer link: a study/diagram is requested with a phone number, built here, and texted 3 minutes later; plus «متابعة الشراء». */
-type CustKind = "pvsyst" | "sld" | "feas";
-const CUST_STUDIES = CUSTOMER_STUDIES;
-async function requestStudy(
-  phone: string,
-  customer: string,
-  kind: CustKind,
-  build: () => Promise<Uint8Array>,
-) {
-  const prep = await prepareStudySms({ data: { phone, customer, kind, delayed: true } });
-  if (prep.skipped) return;
-  const bin = await build();
-  for (const sl of prep.slots) {
-    const { error } = await supabase.storage
-      .from("study-files")
-      .uploadToSignedUrl(sl.path, sl.token, pdfBlob(bin), { contentType: "application/pdf" });
-    if (error) throw error;
-  }
-}
-function CustomerStudies({
-  hasSpec,
-  pw,
-  big,
-  phone: phone0,
-  customer,
-  presetName,
-  build,
-  ensureQuote,
-}: {
-  hasSpec: boolean;
-  pw: string;
-  big: string;
-  phone: string;
-  customer: string;
-  presetName: string;
-  build: (k: CustKind) => Promise<Uint8Array>;
-  ensureQuote?: ((name: string) => Promise<string>) | undefined;
-}) {
-  const [open, setOpen] = useState<CustKind | null>(null);
-  const [phone, setPhone] = useState(phone0);
-  const [bad, setBad] = useState(false);
-  const [sent, setSent] = useState(false);
-  const [buy, setBuy] = useState(false);
-  const close = () => {
-    setOpen(null);
-    setSent(false);
-    setBad(false);
-  };
-  useBackLayer(open !== null, close);
-  const send = () => {
-    const p = normalizeYemeniPhone(phone);
-    if (!p || !open) {
-      setBad(true);
-      return;
-    }
-    const kind = open;
-    setSent(true);
-    void requestStudy(p, customer, kind, () => build(kind)).catch(() =>
-      toast.error("تعذر تسجيل الطلب، حاول مجدداً", { duration: 4000, position: "top-center" }),
-    );
-  };
-  const title = CUST_STUDIES.find((x) => x.k === open)?.t ?? "";
-  return (
-    <>
-      {hasSpec &&
-        CUST_STUDIES.map(({ k, t }) => (
-          <button key={k} type="button" onClick={() => setOpen(k)} className={big}>
-            {t}
-          </button>
-        ))}
-      <button
-        type="button"
-        onClick={() => setBuy(true)}
-        className={`${big} border-primary bg-primary/10 text-primary`}
-      >
-        متابعة الشراء
-      </button>
-      {buy && (
-        <CustomerBuy
-          pw={pw}
-          phone0={phone}
-          presetName={presetName}
-          ensureQuote={ensureQuote}
-          onClose={() => setBuy(false)}
-        />
-      )}
-      {open && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4"
-          onClick={close}
-        >
-          <form
-            role="dialog"
-            aria-label={title}
-            onSubmit={(e) => {
-              e.preventDefault();
-              send();
-            }}
-            className="flex w-full max-w-sm flex-col gap-3 rounded-xl bg-card p-5 text-center shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <b className="text-base">{title}</b>
-            {sent ? (
-              <>
-                <p className="text-sm leading-7">
-                  شكراً لثقتكم بأكتس. يقوم مهندس أكتس الآن بإعداد الدراسة الخاصة بمنظومتكم، وسيتم
-                  إرسالها إليكم برسالة نصية (SMS) خلال 3 دقائق تقريباً.
-                </p>
-                <button
-                  type="button"
-                  onClick={close}
-                  className="rounded-xl bg-primary py-3 text-sm font-bold text-primary-foreground"
-                >
-                  حسناً
-                </button>
-              </>
-            ) : (
-              <>
-                <div className="text-sm font-bold">أدخل رقم جوالك ليصلك الطلب برسالة نصية</div>
-                <input
-                  dir="ltr"
-                  inputMode="tel"
-                  autoFocus
-                  value={phone}
-                  onChange={(e) => {
-                    setPhone(e.target.value);
-                    setBad(false);
-                  }}
-                  placeholder="77xxxxxxx"
-                  aria-label="رقم الجوال"
-                  className="h-12 rounded-xl border bg-background px-3 text-center text-lg font-bold tracking-wider"
-                />
-                {bad && (
-                  <p className="text-xs font-semibold text-destructive">
-                    أدخل رقماً يمنياً صحيحاً من 9 أرقام يبدأ بـ 77 أو 78 أو 73 أو 71 أو 70
-                  </p>
-                )}
-                <button
-                  type="submit"
-                  className="rounded-xl bg-primary py-3 text-sm font-bold text-primary-foreground"
-                >
-                  إرسال الطلب
-                </button>
-              </>
-            )}
-          </form>
-        </div>
-      )}
-    </>
-  );
+function CustomerPurchaseButton({pw,phone,presetName,ensureQuote}: {pw:string;phone:string;presetName:string;ensureQuote?:((name:string)=>Promise<string>)|undefined}) {
+  const [buy,setBuy]=useState(false);
+  return <><button type="button" onClick={()=>setBuy(true)} className={`${big} border-primary bg-primary/10 text-primary`}>متابعة الشراء</button>
+    {buy && <CustomerBuy pw={pw} phone0={phone} presetName={presetName} ensureQuote={ensureQuote} onClose={()=>setBuy(false)} />}</>;
 }
 
 /** «متابعة الشراء»: invoice name → payment method → network/wallet name → phone → confirmation (bot steps). */

@@ -2,16 +2,10 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { DOCUMENT_KINDS } from "./customer-documents";
 const codeSchema = z.string().regex(/^DOC-[A-F0-9]{20}$/);
-/** Check ownership using the encrypted quote session, never the supplied phone. */
-async function ownedQuote(pw: string, quoteId: string) {
-  const { requireQuoteAccess } = await import("./quote-access.server");
-  const access = await requireQuoteAccess(pw,process.env["DASHBOARD_PASSWORD"],process.env["QUOTE_SESSION_SECRET"]);
-  if (access.mode === "user" && !(access.session?.data.quoteIds ?? []).includes(quoteId)) throw new Error("غير مصرح بهذا العرض");
-  return access;
-}
 export const prepareCustomerDocument = createServerFn({ method:"POST" })
   .inputValidator((d) => z.object({ pw:z.string().max(200),quoteId:z.string().uuid(),kind:z.enum(DOCUMENT_KINDS),daily:z.number().nonnegative().nullable(),loads:z.array(z.number().nonnegative()).length(24).nullable() }).parse(d))
   .handler(async ({data}) => {
+    const { ownedQuote } = await import("./customer-documents.server");
     const access = await ownedQuote(data.pw,data.quoteId);
     const { supabaseAdmin:db } = await import("./db.server");
     const q = await db.from("quotes").select("items,quote_no,customer_name,phone,city,notes").eq("id",data.quoteId).single();
@@ -30,6 +24,7 @@ export const finishCustomerDocument = createServerFn({method:"POST"})
     const { readDocument,finishDocument } = await import("./customer-documents.server");
     const row = await readDocument(db,data.code);
     if (!row.quote_id) throw new Error("الطلب غير متاح من هذا المسار");
+    const { ownedQuote } = await import("./customer-documents.server");
     await ownedQuote(data.pw,row.quote_id);
     await finishDocument(db,data.code);
     return {ok:true};
@@ -41,6 +36,7 @@ export const downloadCustomerDocument = createServerFn({method:"POST"})
     const { readDocument } = await import("./customer-documents.server");
     const row = await readDocument(db,data.code);
     if (!row.quote_id || !row.ready) throw new Error("الملف غير جاهز");
+    const { ownedQuote } = await import("./customer-documents.server");
     await ownedQuote(data.pw,row.quote_id);
     const {documentFilename} = await import("./customer-documents");
     const signed = await db.storage.from("customer-documents").createSignedUrl(row.storage_path,60,{download:documentFilename(row.kind as (typeof DOCUMENT_KINDS)[number])});
