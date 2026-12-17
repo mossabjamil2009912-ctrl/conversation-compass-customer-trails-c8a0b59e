@@ -969,7 +969,9 @@ export type Database = {
           customer: string | null
           error: string | null
           id: string
+          kind: string
           phone: string
+          send_after: string | null
           status: string
         }
         ComputedFields: never
@@ -979,7 +981,9 @@ export type Database = {
           customer?: string | null
           error?: string | null
           id?: string
+          kind?: string
           phone: string
+          send_after?: string | null
           status?: string
         }
         Update: {
@@ -988,7 +992,9 @@ export type Database = {
           customer?: string | null
           error?: string | null
           id?: string
+          kind?: string
           phone?: string
+          send_after?: string | null
           status?: string
         }
         Relationships: []
