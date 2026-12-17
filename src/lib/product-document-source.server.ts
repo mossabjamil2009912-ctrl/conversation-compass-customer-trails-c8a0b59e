@@ -18,9 +18,9 @@ const deye12: ProductDocument = {
 };
 const profiles = z.object({ profiles: z.array(z.object({ catalog_id: z.string(), models: z.array(z.string()).nullish() })) });
 /** Bounded, request-local source metadata; no historical local library or untrusted fetch URLs. */
-export async function productDocumentLibrary(lines: DocumentSnapshot["lines"]): Promise<ProductDocument[]> {
+export async function productDocumentLibrary(lines: DocumentSnapshot["lines"], requestedBrands: string[] = []): Promise<ProductDocument[]> {
   const docs: ProductDocument[] = (await remoteList()).catalogs;
-  const brands = [...new Set(lines.map(l => brandOf([l.name,...l.specs].join(" "))).filter((b): b is string => !!b))].slice(0,6);
+  const brands = [...new Set([...requestedBrands, ...lines.map(l => brandOf([l.name,...l.specs].join(" "))).filter((b): b is string => !!b)])].slice(0,6);
   for (const brand of brands) {
     const response = await fetch(`${REMOTE_ORIGIN}/api/public/library-specs-export?${new URLSearchParams({mode:"profiles",q:brand,limit:"40"})}`, { redirect:"manual",signal:AbortSignal.timeout(20000) });
     if (!response.ok) throw new Error("تعذر قراءة موديلات مصدر الكتالوجات؛ حاول مجدداً");
@@ -34,6 +34,17 @@ export async function productDocumentLibrary(lines: DocumentSnapshot["lines"]): 
     const line=lines.find(l=>l.key===key && l.qty>0);
     if (!line) continue;
     try { selectProductDocuments([line],docs); } catch { docs.push(official); }
+  }
+  return docs;
+}
+
+/** The same enriched source and verified manufacturer gaps serve free-text requests too. */
+export async function assistantCatalogLibrary(brand: string, capacity: number | null) {
+  const docs = await productDocumentLibrary([], [brand]);
+  const { pickCatalog } = await import("./catalog-pick");
+  if (brand === "deye" && pickCatalog(docs, brand, capacity).kind === "none") {
+    if (capacity === 125) docs.push(deye125);
+    // 12 kW needs phase information; do not silently substitute the three-phase file.
   }
   return docs;
 }

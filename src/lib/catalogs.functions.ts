@@ -65,8 +65,8 @@ export const findCatalogFile = createServerFn({ method: "POST" })
     const text = contextualCatalogText(data.text, data.previous);
     const req = parseCatalogRequest(text);
     if (!req) return null;
-    const { remoteList } = await import("./catalog-remote.server");
-    const { catalogs } = await remoteList();
+    const { assistantCatalogLibrary } = await import("./product-document-source.server");
+    const catalogs = await assistantCatalogLibrary(req.brand, req.kw);
     const r = pickCatalog(catalogs, req.brand, req.kw, documentType(text));
     if (r.kind !== "one") return { kind: r.kind, kw: req.kw, options: r.options } as const;
     return {
