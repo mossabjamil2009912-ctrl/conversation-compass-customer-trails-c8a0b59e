@@ -4,12 +4,22 @@ const image = 'https://conversation-compass-customer-trails.lovable.app' + JSON.
 export function customerMessageUi(result, payload, imageUrl, phone) {
   const step = result.step;
   if (step.id === 'extras' && step.multi && !step.fields?.length) {
-    const names = {lp:'مانعات الصواعق',grid:'لوحة المولد أو الشبكة',mount:'قواعد الألواح',continue:'متابعة لعرض السعر'};
-    const rows = step.options.map(o => ({id:'cq:extras:'+o.id,title:(result.draft?.[o.id] ? '✓ ' : '')+(names[o.id] || o.label).slice(0,22),description:[o.label,o.description].filter(Boolean).join(' — ').slice(0,72)}));
-    rows.push({id:'back_step',title:'→ رجوع'});
+    const names = {lp:'مانعات الصواعق',grid:'لوحة توزيع',mount:'قواعد الألواح'};
+    const ids = ['lp','grid','mount'].filter(id => step.options.some(o => o.id === id));
+    const rows = ids.map(id => ({id:'cq:extras:bundle:'+id,title:names[id],description:'صنف اختياري — يضاف حسب رغبتك'}));
+    for (let i=0;i<ids.length;i++) for (let j=i+1;j<ids.length;j++) {
+      const a=ids[i],b=ids[j];
+      rows.push({id:'cq:extras:bundle:'+a+'+'+b,title:[a==='lp'?'صواعق':names[a],b==='mount'?'قواعد ألواح':names[b]].join(' + '),description:'صنفان اختياريان — يضافان معاً'});
+    }
+    if(ids.length===3) rows.push({id:'cq:extras:bundle:lp+grid+mount',title:'جميع البنود',description:'الصواعق ولوحة التوزيع وقواعد الألواح — أصناف اختيارية'});
+    rows.push({id:'cq:extras:none',title:'متابعة بدون إضافات',description:'تجاوز جميع الأصناف الاختيارية'},{id:'back_step',title:'→ رجوع'});
     if (rows.length > 10) throw new Error('Too many extras');
-    payload = {messaging_product:'whatsapp',recipient_type:'individual',to:phone,type:'interactive',interactive:{type:'list',body:{text:[result.error,step.title,'اختر بنداً لتحديده أو إلغائه. أعد فتح القائمة لاختيار بند آخر، ثم اضغط متابعة.'].filter(Boolean).join('\n\n').slice(0,1024)},action:{button:'اختر البنود',sections:[{title:'بنود إضافية',rows}]}}};
+    payload = {messaging_product:'whatsapp',recipient_type:'individual',to:phone,type:'interactive',interactive:{type:'list',body:{text:[result.error,step.title,'هذه أصناف اختيارية. اختر الصنف أو المجموعة المطلوبة بنقرة واحدة، أو تابع بدون إضافات.'].filter(Boolean).join('\n\n').slice(0,1024)},action:{button:'اختر البنود',sections:[{title:'أصناف اختيارية',rows}]}}};
   }
+  const clean = text => String(text || '').replace('اكتب القيمة ثم أرسلها.', 'أدخل القيمة المطلوبة.').replace(/00 — → رجوع|أرسل 00 للعودة خطوة/g,'للعودة للخطوة السابقة أرسل: رجوع').replace('سنرسل ملف PDF على واتساب فور تجهيزه.','سيصلك الملف هنا على واتساب خلال لحظات.').replace('سنرسل ملف PDF على واتساب بعد خمس دقائق.','سيصلك الملف هنا على واتساب خلال دقائق.');
+  if(payload.text?.body) payload.text.body=clean(payload.text.body);
+  if(payload.interactive?.body?.text) payload.interactive.body.text=clean(payload.interactive.body.text);
+  if(payload.image?.caption) payload.image.caption=clean(payload.image.caption);
   if (payload.type === 'interactive' && payload.interactive?.type === 'button') payload.interactive.header = {type:'image',image:{link:imageUrl}};
   if (payload.type === 'text' && payload.text?.body?.length <= 1024) payload = {messaging_product:'whatsapp',recipient_type:'individual',to:phone,type:'image',image:{link:imageUrl,caption:payload.text.body}};
   const pre = payload.type === 'interactive' && payload.interactive?.type === 'list' ? {messaging_product:'whatsapp',recipient_type:'individual',to:phone,type:'image',image:{link:imageUrl}} : null;
@@ -21,6 +31,9 @@ export function fixWhatsappMessageUi(w) {
   if (!state || !parse) throw new Error('Missing bot nodes');
   let code = state.parameters.jsCode;
   const mark = '// ACTES_CUSTOMER_MESSAGE_UI';
+  if (code.includes(mark)) {
+    code = code.replace(/function customerMessageUi[\s\S]*?\n}\n/, customerMessageUi.toString()+'\n');
+  }
   if (!code.includes(mark)) {
     code = mark+'\n'+customerMessageUi.toString()+'\n'+code;
     const old = 'var __cqPayload = __cqResult.wa_payload;';

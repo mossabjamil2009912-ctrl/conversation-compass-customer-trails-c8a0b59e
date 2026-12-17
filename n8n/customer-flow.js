@@ -42,7 +42,7 @@ function cqFlowPayload(step, phone, messageId, flowId, currentPayload) {
     payload: {
       messaging_product: "whatsapp", recipient_type: "individual", to: phone, type: "interactive",
       interactive: {
-        type: "flow", body: { text: [step.title, step.description, "00 — → رجوع"].filter(Boolean).join("\n\n").slice(0, 1024) },
+        type: "flow", body: { text: [step.title, step.description, "للعودة للخطوة السابقة أرسل: رجوع"].filter(Boolean).join("\n\n").slice(0, 1024) },
         action: { name: "flow", parameters: {
           flow_message_version: "3", flow_id: String(flowId), flow_token: token,
           flow_cta: "إدخال البيانات", flow_action: "navigate",
