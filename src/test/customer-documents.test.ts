@@ -14,6 +14,14 @@ function database(initial:Record<string,unknown>={}) {
 }
 const input={code:"DOC-0123456789ABCDEF0123",phone:"785111222",inboundId:"inbound-1"};
 describe("customer/bot document delivery",()=>{
+ for (const kind of ["quote","catalogs"] as const) it(`sends ${kind} without a five minute delay`,async()=>{
+  const {db,row,sign}=database({kind});
+  expect(await documentBotAction(db,{...input,action:"receive"},1000)).toMatchObject({kind:"queued",waitSeconds:0});
+  expect(row['send_after']).toBe("1970-01-01T00:00:01.000Z");
+  expect((await documentBotAction(db,{...input,action:"ready"},1000)).kind).toBe("document");
+  expect(sign).toHaveBeenCalledTimes(1);
+ });
+ for (const kind of ["sld","pvsyst","feas"] as const) it(`keeps ${kind} at five full minutes`,()=>expect(documentDue(1000,kind)).toBe("1970-01-01T00:05:01.000Z"));
  it("requires caller authentication on the bot endpoint",async()=>{
   const handlers=Route.options.server?.handlers;if(!handlers||typeof handlers==="function"||typeof handlers.POST!=="function")throw new Error("POST missing");
   const r=await handlers.POST({request:new Request("http://localhost/api/public/bot-document",{method:"POST",body:"{}"})} as Parameters<typeof handlers.POST>[0]);expect(r instanceof Response&&r.status).toBe(401);
@@ -61,4 +69,8 @@ describe("product catalogs of the exact quote",()=>{
  it("matches the documented 50K BM4 variant when the library lists its verified family",()=>expect(selectProductDocuments([line("INV_DEYE_50K_3P_HV","إنفرتر دايا 50 كيلو",["الموديل: SUN-50K-SG01HP3-EU-BM4"])],[doc("deye50","Deye 30-50K","SUN-50K-SG01HP3 Three Phase High Voltage")])[0]?.id).toBe("deye50"));
  it("uses the full battery model rather than the shared HeroEE brand",()=>expect(selectProductDocuments([line("BAT_HITHIUM_16K_HV","بطارية هيثيوم 16 كيلو",["الموديل: HeroEE LEGEND 112S — وحدة 112S51314"])],[doc("wrong","HiTHIUM MaxPower 16","HeroEE MaxPower 16 LV Battery"),doc("legend","HiTHIUM LEGEND 112S","HeroEE LEGEND 112S high voltage")])[0]?.id).toBe("legend"));
  it("requires the explicitly quoted model",()=>expect(()=>selectProductDocuments([line("INV_DEYE_20K_3P","إنفرتر دايا 20 كيلو",["الموديل: SUN-20K-SG05LP3"])],[doc("wrong","Deye 20kW","SUN-20K-SG01HP3")])).toThrow("لا يتوفر كتالوج مطابق"));
+ it("accepts model suffix and spacing variations within the same electrical family",()=>expect(selectProductDocuments([line("INV_DEYE_80K_3P_HV","إنفرتر دايا 80 كيلو",["الموديل: SUN-80K-SG02HP3-EU-EM6"])],[doc("80","Deye 60–80K","SUN 80K SG02HP3 Three Phase High Voltage")])[0]?.id).toBe("80"));
+ it("accepts a Solis family whose listed model omits the regional suffix",()=>expect(selectProductDocuments([line("INV_SOLIS_125K_3P_HV","إنفرتر سوليس 125 كيلو",["الموديل: S6-EH3P125K10-NV-YD-H"])],[doc("125","Solis 75-125K","S6-EH3P125K Three Phase")])[0]?.id).toBe("125"));
+ it("ignores descriptive wording around the Li Power model",()=>expect(selectProductDocuments([line("INV_LIPOWER_1_6K","إنفرتر ليو باور 1.6 كيلو",["الموديل: Li Power Single Phase Hybrid Inverter 2012EMH"])],[doc("li","Li Power 1.6kW","2012EMH Single Phase")])[0]?.id).toBe("li"));
+ it("matches Fidus model punctuation and variant suffixes",()=>expect(selectProductDocuments([line("BAT_FIDUS_16K","بطارية بايلونتك 16 كيلو",["الموديل: FB-L-16-Pro (Fidus Battery Plus)"])],[doc("fidus","Pylontech Fidus Plus 16kWh","FB L 16")])[0]?.id).toBe("fidus"));
 });
