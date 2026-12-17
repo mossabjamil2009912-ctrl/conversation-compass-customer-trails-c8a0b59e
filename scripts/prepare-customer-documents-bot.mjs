@@ -44,9 +44,9 @@ add('Document Five Minute Wait','n8n-nodes-base.wait',{resume:'timeInterval',amo
 http('Document Ready','ready');
 add('Document Ready?','n8n-nodes-base.if',cond("={{ $json.kind === 'document' }}"));
 add('Document Still Waiting?','n8n-nodes-base.if',cond("={{ $json.kind === 'waiting' }}"));
-add('Document Retry Count','n8n-nodes-base.code',{jsCode:`const previous=$('Document Retry Count').all().length;return [{json:{retry:previous+1}}];`});
+add('Document Retry Count','n8n-nodes-base.code',{jsCode:`return [{json:{retry:$runIndex+1}}];`});
 // At most three bounded readiness rechecks. A missing PDF is not retried indefinitely.
-add('Document Retry Allowed?','n8n-nodes-base.if',cond('={{ $runIndex < 3 }}'));
+add('Document Retry Allowed?','n8n-nodes-base.if',cond('={{ $json.retry <= 3 }}'));
 add('Document Readiness Wait','n8n-nodes-base.wait',{resume:'timeInterval',amount:15,unit:'seconds'},{webhookId:randomUUID()});
 sender('Document Send PDF',`={{ JSON.stringify({messaging_product:'whatsapp',to:${ctx}.phone,type:'document',document:$('Document Ready').first().json.document}) }}`);
 add('Document Send Accepted?','n8n-nodes-base.if',cond('={{ !!$json.messages?.[0]?.id }}'));
@@ -75,7 +75,7 @@ chain('Document Send PDF','Document Send Accepted?');branch('Document Send Accep
 // Keep ambiguous sends 'sending': report the failure without automatically re-sending the PDF.
 const names=new Set(w.nodes.map(n=>n.name));
 for(const [from,c] of Object.entries(w.connections)){if(!names.has(from))throw new Error('Missing '+from);for(const output of c.main||[])for(const e of output)if(!names.has(e.node))throw new Error('Missing '+e.node)}
-for(const n of w.nodes){if(n.type==='n8n-nodes-base.code')new Function(n.parameters.jsCode.replaceAll('await ','void '));}
+for(const n of w.nodes){if(n.type==='n8n-nodes-base.code')new (Object.getPrototypeOf(async function(){}).constructor)(n.parameters.jsCode);}
 const body={name:'ACTES — ملفات العميل والبوت',nodes:w.nodes,connections:w.connections,settings:w.settings||{}};
 const text=JSON.stringify(body,null,2)+'\n';
 if(/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/.test(text))throw new Error('Embedded credential found');
