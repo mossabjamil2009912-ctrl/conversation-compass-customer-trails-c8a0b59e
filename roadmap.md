@@ -9,7 +9,7 @@
 - [x] Verify dashboard sign-in, the 4500 kWh commercial quote path, quote creation, PDF preview, station rendering, and public endpoint protection.
 - [x] Run the repository checks: 148 test files and 916 tests pass; latest build check passes.
 - [x] Restore the uploaded export in seven approved insert-only batches: 26 tables, 5,311 source rows reconciled, old catalogs excluded; counts and quote total match, existing data preserved, eight import tests and browser checks pass.
-- [ ] Restore the owner-supplied 2,320 conversation messages insert-only; validate customer links, preserved records, and conversation rendering.
+- [x] Restore 2,320 owner-supplied conversation messages for 80 customers in six approved insert-only batches; zero orphaned links, complete content checksum matched, eight import tests and browser conversation check passed.
 - [ ] Migrate login accounts and private storage when the owner supplies those separate exports.
 - [ ] Verify live monitoring, SMS, n8n/WhatsApp, Firebase, and backup connections after the owner chooses and securely supplies credentials.
 - [ ] Publish before any live bot or short-link cutover; do not change the existing live bot during import.
