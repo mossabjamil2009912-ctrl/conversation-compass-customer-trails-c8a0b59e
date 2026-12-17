@@ -2813,6 +2813,38 @@
         "url": "=https://graph.facebook.com/v21.0/{{ $('Document Context').first().json.phone_number_id }}/messages"
       },
       "continueOnFail": true
+    },
+    {
+      "id": "56902721-db01-4d2d-ab58-6cc7f7c20579",
+      "name": "Document Immediate?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        500,
+        2000
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "8c56713b-dc34-49fa-8755-1b02703643f0",
+              "leftValue": "={{ $('Document Receive').first().json.waitSeconds === 0 }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
     }
   ],
   "connections": {
@@ -3759,7 +3791,7 @@
       "main": [
         [
           {
-            "node": "Document Five Minute Wait",
+            "node": "Document Immediate?",
             "type": "main",
             "index": 0
           }
@@ -3839,7 +3871,7 @@
       "main": [
         [
           {
-            "node": "Document Five Minute Wait",
+            "node": "Document Immediate?",
             "type": "main",
             "index": 0
           }
@@ -3997,6 +4029,24 @@
         [
           {
             "node": "Document Failure Notice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Document Immediate?": {
+      "main": [
+        [
+          {
+            "node": "Document Ready",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Document Five Minute Wait",
             "type": "main",
             "index": 0
           }

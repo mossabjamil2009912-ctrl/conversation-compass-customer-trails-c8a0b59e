@@ -9,13 +9,12 @@ export const assistantProductCatalogs = createServerFn({method:"POST"})
     const q=await db.from("quotes").select("items,quote_no,customer_name").eq("id",session.data.quote_id).single();
     if(q.error) throw q.error;
     const {documentSnapshotSchema}=await import("./customer-documents");
-    const {catalogBytes,reserveDocument,prepareDocument}=await import("./customer-documents.server");
+    const {reserveDocument,prepareDocument}=await import("./customer-documents.server");
     const snapshot=documentSnapshotSchema.parse({lines:q.data.items,quoteNo:q.data.quote_no,name:q.data.customer_name ?? "عميل ACTES"});
     const row=await reserveDocument(db,"catalogs",snapshot,session.data.quote_id,null);
     await prepareDocument(db,row.code,(await import("@tanstack/react-start/server")).getRequestUrl().origin);
     const file=await db.storage.from("customer-documents").createSignedUrl(row.storage_path,600);
     if(file.error) throw file.error;
-    void catalogBytes;
     const {documentLink}=await import("./customer-documents");
     return {url:file.data.signedUrl,link:documentLink(row.code)};
   });
