@@ -1278,3 +1278,11 @@ DO $actes_verify$ BEGIN
         RAISE EXCEPTION 'Existing records changed in acts_service_requests';
       END IF;
     END $actes_verify$;
+
+DO $sequence_fix$ DECLARE seq regclass; max_id bigint; current_value bigint; BEGIN
+seq := to_regclass('public.system_readings_id_seq');
+IF seq IS NOT NULL THEN
+EXECUTE format('SELECT last_value FROM %s', seq) INTO current_value;
+SELECT max(id) INTO max_id FROM public.system_readings;
+IF max_id >= current_value THEN PERFORM setval(seq, max_id, true); END IF;
+END IF; END $sequence_fix$;
