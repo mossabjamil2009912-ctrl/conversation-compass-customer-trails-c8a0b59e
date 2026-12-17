@@ -35,10 +35,23 @@ export const Route = createFileRoute("/api/public/bot-step")({
               await import("@/lib/customer-link.server");
             customer_url = `${new URL(request.url).origin}/customer?t=${encodeURIComponent(makeCustomerToken(phone, process.env["BOT_INGEST_SECRET"]))}&q=${encodeURIComponent(makeCustomerQuoteState(phone, result.state, process.env["BOT_INGEST_SECRET"]))}`;
           }
+          let document_request = null;
+          if (input.phone && result.step.terminal && ["quote","catalogs","pvsyst","sld","feas"].includes(result.selectedAction) && (result.selectedAction !== "quote" || input.name)) {
+            const { supabaseAdmin:db } = await import("@/lib/db.server");
+            const { reserveDocument } = await import("@/lib/customer-documents.server");
+            const { documentSnapshotSchema,documentConfirmation } = await import("@/lib/customer-documents");
+            const kind = result.selectedAction as "quote"|"catalogs"|"pvsyst"|"sld"|"feas";
+            const { normalizeYemeniPhone } = await import("@/lib/study-sms");
+            const phone=normalizeYemeniPhone(input.phone);
+            const snapshot=documentSnapshotSchema.parse({lines:result.lines,name:input.name || "عميل ACTES",phone,daily:result.daily,quoteNo:"ACTES"});
+            const row=await reserveDocument(db,kind,snapshot,null,phone);
+            document_request={code:row.code,kind,text:row.status === "prepared" ? documentConfirmation(kind) : "طلب هذا الملف مسجل بالفعل؛ لن نكرر إرساله."};
+          }
           return Response.json(
             {
               ...result,
               customer_url,
+              document_request,
               wa_payload: quoteWhatsApp(result.step, "", result.draft, result.error),
             },
             { headers: { "Cache-Control": "no-store" } },

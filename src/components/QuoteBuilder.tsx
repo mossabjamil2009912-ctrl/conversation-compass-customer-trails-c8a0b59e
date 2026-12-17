@@ -2869,7 +2869,7 @@ export function QuoteBuilder({
                   }}
                 />
               )}
-              {(customerMode || smsPhone !== null) && (
+              {!customerMode && smsPhone !== null && (
                 <button
                   type="button"
                   onClick={() => {

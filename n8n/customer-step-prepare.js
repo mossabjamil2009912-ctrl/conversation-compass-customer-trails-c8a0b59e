@@ -23,7 +23,7 @@ const resume =
 const use_customer_step = text !== "0" && (entry || step.startsWith("cq_") || resume);
 if (entry && step !== "menu_sys3") saved = { state: { answers: [] }, draft: {} };
 const normalizedInput = cqFlowInput(incoming, saved);
-const input = step === "cq_name" || (entry && step !== "menu_sys3") ? "" : normalizedInput;
+const input = step === "cq_name" ? "quote" : (entry && step !== "menu_sys3") ? "" : normalizedInput;
 return [
   {
     json: {
@@ -32,6 +32,8 @@ return [
       customer_flow_input: normalizedInput,
       customer_step_request: {
         phone: incoming.phone,
+        name: step === "cq_name" ? normalizedInput.slice(0,120) : String(session.customer_name || "").slice(0,120),
+        inboundId: incoming.message_id,
         state: saved.state,
         draft: saved.draft || {},
         input,
