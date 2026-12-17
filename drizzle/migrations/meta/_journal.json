@@ -8,6 +8,13 @@
       "when": 1797466335849,
       "tag": "0000_import_actes_foundation",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797466342269,
+      "tag": "0001_import_user_team",
+      "breakpoints": true
     }
   ]
 }

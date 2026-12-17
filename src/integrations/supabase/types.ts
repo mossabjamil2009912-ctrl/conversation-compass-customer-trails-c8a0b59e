@@ -836,6 +836,7 @@ export type Database = {
         Row: {
           city: string | null
           created_at: string
+          created_by_team_id: string | null
           customer_id: string | null
           customer_name: string | null
           id: string
@@ -849,6 +850,7 @@ export type Database = {
         Insert: {
           city?: string | null
           created_at?: string
+          created_by_team_id?: string | null
           customer_id?: string | null
           customer_name?: string | null
           id?: string
@@ -861,6 +863,7 @@ export type Database = {
         Update: {
           city?: string | null
           created_at?: string
+          created_by_team_id?: string | null
           customer_id?: string | null
           customer_name?: string | null
           id?: string
@@ -871,6 +874,13 @@ export type Database = {
           total?: number
         }
         Relationships: [
+          {
+            foreignKeyName: "quotes_created_by_team_id_fkey"
+            columns: ["created_by_team_id"]
+            isOneToOne: false
+            referencedRelation: "user_team"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "quotes_customer_id_fkey"
             columns: ["customer_id"]
@@ -1042,6 +1052,31 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      user_team: {
+        Row: {
+          active: boolean
+          created_at: string
+          id: string
+          name: string
+          phone: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          name: string
+          phone: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          name?: string
+          phone?: string
+        }
+        Relationships: []
       }
     }
     Views: {
