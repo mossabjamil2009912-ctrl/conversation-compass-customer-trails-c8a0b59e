@@ -17,10 +17,10 @@
     },
     {
       "capability": "application_records",
-      "source": "Owner-provided 29-table CSV snapshot with 5,499 rows",
-      "outcome": "partially_migrated",
-      "status": "pending_full_export",
-      "next_action": "Core pricing, settings, team, bot text, station, and representative telemetry rows are restored. Use the official full Cloud export to reconcile and restore the remaining customer, quote, catalog-history, and telemetry records without duplicates."
+      "source": "Owner-uploaded 29-table CSV ZIP dated 2026-12-17",
+      "outcome": "migrated_owner_scope",
+      "status": "verified",
+      "next_action": "26 included tables restored insert-only in seven approved data-migration batches; 5,311 source rows reconciled. catalogs/catalog_profiles/catalog_chunks excluded by owner choice. Final counts: customers 81, quotes 74, orders 6, orders_legacy 21, readings 3587. Existing rows preserved. Messages table absent from archive and remains empty."
     },
     {
       "capability": "auth_identities",
@@ -90,7 +90,7 @@
       "source": "Repository tests and application routes",
       "outcome": "verified_core",
       "status": "passed",
-      "next_action": "148 test files and 916 tests pass; latest build passes. Browser checks cover sign-in, the commercial quote example, saved quote creation, PDF preview, and station rendering."
+      "next_action": "Current restore: eight import-parser/preservation tests pass; browser checks verify sign-in, 77 sales customers, pending/cancelled orders, station rendering. Counts and quote total match uploaded export; existing reference-table hashes unchanged; latest build passes. Earlier full suite: 916 tests passed."
     }
   ]
 }

@@ -8,7 +8,8 @@
 - [x] Configure internal session secrets and protected-area passwords securely.
 - [x] Verify dashboard sign-in, the 4500 kWh commercial quote path, quote creation, PDF preview, station rendering, and public endpoint protection.
 - [x] Run the repository checks: 148 test files and 916 tests pass; latest build check passes.
-- [ ] Restore the remaining historical records when the owner supplies the official full Cloud export.
+- [x] Restore the uploaded export in seven approved insert-only batches: 26 tables, 5,311 source rows reconciled, old catalogs excluded; counts and quote total match, existing data preserved, eight import tests and browser checks pass.
+- [ ] Restore full conversation messages if the owner supplies the messages table export; it is absent from the uploaded ZIP.
 - [ ] Migrate login accounts and private storage when the owner supplies those separate exports.
 - [ ] Verify live monitoring, SMS, n8n/WhatsApp, Firebase, and backup connections after the owner chooses and securely supplies credentials.
 - [ ] Publish before any live bot or short-link cutover; do not change the existing live bot during import.
